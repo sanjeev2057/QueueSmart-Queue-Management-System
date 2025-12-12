@@ -1,0 +1,50 @@
+SIMULATION PAGE IMPROVEMENTS + GLOSSARY ADDITIONS:
+
+🎯 PART 1: Make Simulation Page Input Flexible (Like Scenarios Page)
+
+Current: Sliders only (limited ranges)
+New: Allow BOTH sliders AND manual text input for precise values
+
+Implementation:
+- Keep the sliders BUT add text input boxes next to each slider
+- Users can either drag slider OR type exact numbers
+- Example: "Arrival Rate: [Slider] [120] people/hour" (user can type 135 directly)
+- Sync slider and input box (changing one updates the other)
+
+Add these input options:
+1. Arrival Rate: Text input (allow 1-500)
+2. Service Time: Text input (allow 0.1-20 min)
+3. Number of Servers: Text input (allow 1-30)
+4. Simulation Time: Text input (allow 10-10000 minutes)
+5. NEW: Number of Runs: Text input (allow 1-100 runs)
+   - Description: "How many times to repeat the simulation for accuracy"
+
+🎯 PART 2: Add Creative Glossary Entries
+
+Add to Glossary page (be creative and educational!):
+
+📊 **Simulation Time**
+Title: "Simulation Time (The Movie Length)"
+Analogy: "Think of simulation time like watching a movie. If you simulate 360 minutes (6 hours), it's like watching a 6-hour movie of the dining hall - you see breakfast, lunch, and dinner rushes all play out. A longer simulation time = more complete story of how the queue behaves throughout the day."
+
+Example: 
+- 60 min simulation = watching just lunch hour
+- 360 min simulation = watching 6 hours (see multiple rush periods)
+- 1440 min simulation = full 24-hour day
+
+Why it matters: Longer simulations show patterns you might miss in short runs (like the 2pm lull after lunch).
+
+🔄 **Number of Runs (Simulation Runs)**
+Title: "Number of Runs (The Replay Button)"
+Analogy: "Imagine flipping a coin. Flip it once, you might get heads. Flip it 100 times, you'll see it's about 50-50. Simulation runs work the same way! Running the simulation multiple times and averaging the results gives you more reliable answers."
+
+Example:
+- 1 run = Could be lucky or unlucky, might not be typical
+- 10 runs = Getting a better picture of average behavior
+- 100 runs = Very confident in the results (randomness averages out)
+
+Why it matters: Queues have randomness (customers don't arrive like clockwork). Multiple runs capture this variability and give you confidence in your recommendations.
+
+Be creative with the glossary! Use emojis, analogies, real-world examples. Make it fun and educational.
+
+After implementing, republish the app.

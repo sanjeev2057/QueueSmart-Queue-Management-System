@@ -39,7 +39,9 @@ An immersive educational website (ages 10+) for dining hall queue management, fe
 - Interactive tooltips for technical terms
 
 ### 3. Simulation
-- What-If sliders for arrival rate, service time, servers
+- Flexible dual-input controls: sliders AND text inputs that sync together
+- Extended ranges for precise values (arrival rate 1-500, service time 0.1-20, servers 1-30)
+- NEW: Number of Runs parameter (1-100) for averaging randomness
 - Real-time simulation results
 - Metrics: avg wait, system time, utilization, throughput
 - Simulation history with localStorage persistence
@@ -61,9 +63,10 @@ An immersive educational website (ages 10+) for dining hall queue management, fe
 - Visual improvement metrics with emoji feedback
 
 ### 6. Glossary
-- 12 key terms with icons and simple definitions
+- 14 key terms with icons, analogies, and simple definitions
 - "Did You Know?" trivia for each term
-- Terms: Queue, Arrival Rate, Service Rate, Utilization, Wait Time, System Time, Queue Length, M/M/s Model, Throughput, Little's Law, Erlang C, Simulation
+- Extended explanations for simulation concepts with real-world examples
+- Terms: Queue, Arrival Rate, Service Rate, Utilization, Wait Time, System Time, Queue Length, M/M/s Model, Throughput, Little's Law, Erlang C, Simulation, Simulation Time, Number of Runs
 
 ### 7. About
 - Sanjeev's story (developer who created the project)

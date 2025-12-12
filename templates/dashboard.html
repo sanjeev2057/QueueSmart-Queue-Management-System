@@ -728,6 +728,29 @@
             margin-top: 0.5rem;
         }
 
+        .slider-input {
+            width: 80px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-primary);
+            padding: 0.4rem 0.6rem;
+            font-size: 0.9rem;
+            font-weight: 600;
+            text-align: center;
+        }
+
+        .slider-input:focus {
+            outline: none;
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 0 2px var(--accent-glow);
+        }
+
+        .slider-input::-webkit-inner-spin-button,
+        .slider-input::-webkit-outer-spin-button {
+            opacity: 1;
+        }
+
         .scenario-preview {
             background: var(--bg-secondary);
             border-radius: 12px;
@@ -919,6 +942,20 @@
 
         .trivia::before {
             content: '💡 ';
+        }
+
+        .trivia-extended {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.1), rgba(139, 92, 246, 0.1));
+            border-left: 3px solid var(--accent-primary);
+            padding: 1rem;
+            border-radius: 0 8px 8px 0;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            line-height: 1.6;
+        }
+
+        .trivia-extended strong {
+            color: var(--accent-secondary);
         }
 
         .contact-form {
@@ -1450,37 +1487,61 @@
                 <div class="sim-grid">
                     <div class="card">
                         <h3 style="margin-bottom: 1.5rem;">⚙️ What-If Controls</h3>
+                        <p style="color: var(--text-secondary); font-size: 0.85rem; margin-bottom: 1rem;">Drag sliders OR type exact values - they stay in sync!</p>
                         
                         <div class="slider-container">
                             <div class="slider-header">
-                                <label>Arrival Rate (people/hour)</label>
-                                <span class="slider-value" id="arrivalValue">120</span>
+                                <label>👥 Arrival Rate (people/hour)</label>
+                                <input type="number" class="slider-input" id="arrivalInput" value="120" min="1" max="500" 
+                                       oninput="syncInputToSlider('arrivalInput', 'arrivalRate', 'arrivalValue', 1, 500)">
                             </div>
-                            <input type="range" id="arrivalRate" min="30" max="300" value="120" oninput="updateSliderValue('arrivalRate', 'arrivalValue')">
+                            <input type="range" id="arrivalRate" min="1" max="500" value="120" 
+                                   oninput="syncSliderToInput('arrivalRate', 'arrivalInput', 'arrivalValue')">
+                            <div class="slider-hint">How many customers arrive per hour during rush</div>
                         </div>
 
                         <div class="slider-container">
                             <div class="slider-header">
-                                <label>Service Time (minutes/person)</label>
-                                <span class="slider-value" id="serviceValue">2</span>
+                                <label>⏱️ Service Time (min/person)</label>
+                                <input type="number" class="slider-input" id="serviceInput" value="2" min="0.1" max="20" step="0.1"
+                                       oninput="syncInputToSlider('serviceInput', 'serviceTime', 'serviceValue', 0.1, 20)">
                             </div>
-                            <input type="range" id="serviceTime" min="1" max="10" value="2" step="0.5" oninput="updateSliderValue('serviceTime', 'serviceValue')">
+                            <input type="range" id="serviceTime" min="0.5" max="20" value="2" step="0.1" 
+                                   oninput="syncSliderToInput('serviceTime', 'serviceInput', 'serviceValue')">
+                            <div class="slider-hint">Average minutes to serve one customer</div>
                         </div>
 
                         <div class="slider-container">
                             <div class="slider-header">
-                                <label>Number of Servers</label>
-                                <span class="slider-value" id="serversValue">4</span>
+                                <label>🧑‍💼 Number of Servers</label>
+                                <input type="number" class="slider-input" id="serversInput" value="4" min="1" max="30"
+                                       oninput="syncInputToSlider('serversInput', 'numServers', 'serversValue', 1, 30)">
                             </div>
-                            <input type="range" id="numServers" min="1" max="15" value="4" oninput="updateSliderValue('numServers', 'serversValue')">
+                            <input type="range" id="numServers" min="1" max="30" value="4" 
+                                   oninput="syncSliderToInput('numServers', 'serversInput', 'serversValue')">
+                            <div class="slider-hint">Number of checkout stations or servers</div>
                         </div>
 
                         <div class="slider-container">
                             <div class="slider-header">
-                                <label>Simulation Time (minutes)</label>
-                                <span class="slider-value" id="simTimeValue">480</span>
+                                <label>🎬 Simulation Time (minutes)</label>
+                                <input type="number" class="slider-input" id="simTimeInput" value="480" min="10" max="10000"
+                                       oninput="syncInputToSlider('simTimeInput', 'simTime', 'simTimeValue', 10, 10000)">
                             </div>
-                            <input type="range" id="simTime" min="60" max="960" value="480" step="60" oninput="updateSliderValue('simTime', 'simTimeValue')">
+                            <input type="range" id="simTime" min="10" max="1440" value="480" step="10" 
+                                   oninput="syncSliderToInput('simTime', 'simTimeInput', 'simTimeValue')">
+                            <div class="slider-hint">How long to run the simulation (like movie length)</div>
+                        </div>
+
+                        <div class="slider-container">
+                            <div class="slider-header">
+                                <label>🔄 Number of Runs</label>
+                                <input type="number" class="slider-input" id="numRunsInput" value="10" min="1" max="100"
+                                       oninput="syncInputToSlider('numRunsInput', 'numRuns', 'numRunsValue', 1, 100)">
+                            </div>
+                            <input type="range" id="numRuns" min="1" max="100" value="10" 
+                                   oninput="syncSliderToInput('numRuns', 'numRunsInput', 'numRunsValue')">
+                            <div class="slider-hint">More runs = more accurate results (averaging out randomness)</div>
                         </div>
 
                         <button class="btn btn-primary" style="width: 100%; margin-top: 1rem;" onclick="runSimulation()">
@@ -1880,6 +1941,42 @@
                             <div class="trivia">Video games use similar simulations to model traffic and crowds!</div>
                         </div>
                     </div>
+
+                    <div class="card glossary-card">
+                        <div class="glossary-icon">🎬</div>
+                        <div class="glossary-content">
+                            <h4>Simulation Time (The Movie Length)</h4>
+                            <p>How long to run the simulation - like choosing between a short clip or a full-length movie of the queue!</p>
+                            <div class="trivia-extended">
+                                <strong>Think of it like watching a movie:</strong> A 360-minute simulation is like watching a 6-hour movie of the dining hall - you see breakfast, lunch, and dinner rushes all play out!
+                                <br><br>
+                                <strong>Examples:</strong><br>
+                                • 60 min = Just lunch hour 🍕<br>
+                                • 360 min = 6 hours (multiple rush periods) 📊<br>
+                                • 1440 min = Full 24-hour day 🌅➡️🌙
+                                <br><br>
+                                <strong>Why it matters:</strong> Longer simulations reveal patterns you'd miss in short runs - like the quiet 2pm lull after lunch!
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card glossary-card">
+                        <div class="glossary-icon">🔄</div>
+                        <div class="glossary-content">
+                            <h4>Number of Runs (The Replay Button)</h4>
+                            <p>How many times to repeat the simulation and average the results - like flipping a coin many times to see the true odds!</p>
+                            <div class="trivia-extended">
+                                <strong>Think of it like flipping a coin:</strong> Flip once, you might get heads. Flip 100 times, you'll see it's about 50-50. Simulation runs work the same way!
+                                <br><br>
+                                <strong>Examples:</strong><br>
+                                • 1 run = Could be lucky or unlucky 🎲<br>
+                                • 10 runs = Getting a clearer picture 📈<br>
+                                • 100 runs = Very confident results! ✅
+                                <br><br>
+                                <strong>Why it matters:</strong> Queues have randomness (customers don't arrive like clockwork). Multiple runs capture this variability and give you confidence in your recommendations!
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </section>
@@ -2111,14 +2208,44 @@
             valueSpan.textContent = slider.value;
         }
 
-        async function runSimulation() {
-            const arrivalRate = parseFloat(document.getElementById('arrivalRate').value) / 60;
-            const serviceTime = parseFloat(document.getElementById('serviceTime').value);
-            const serviceRate = 1 / serviceTime;
-            const numServers = parseInt(document.getElementById('numServers').value);
-            const simTime = parseFloat(document.getElementById('simTime').value);
+        function syncSliderToInput(sliderId, inputId, valueId) {
+            const slider = document.getElementById(sliderId);
+            const input = document.getElementById(inputId);
+            input.value = slider.value;
+            if (valueId) {
+                const valueSpan = document.getElementById(valueId);
+                if (valueSpan) valueSpan.textContent = slider.value;
+            }
+        }
 
-            document.getElementById('simStatus').innerHTML = '<div class="loading"></div> Running simulation...';
+        function syncInputToSlider(inputId, sliderId, valueId, min, max) {
+            const input = document.getElementById(inputId);
+            const slider = document.getElementById(sliderId);
+            let val = parseFloat(input.value);
+            
+            if (isNaN(val)) val = min;
+            if (val < min) val = min;
+            if (val > max) val = max;
+            
+            const sliderMin = parseFloat(slider.min);
+            const sliderMax = parseFloat(slider.max);
+            slider.value = Math.min(Math.max(val, sliderMin), sliderMax);
+            
+            if (valueId) {
+                const valueSpan = document.getElementById(valueId);
+                if (valueSpan) valueSpan.textContent = val;
+            }
+        }
+
+        async function runSimulation() {
+            const arrivalRate = parseFloat(document.getElementById('arrivalInput').value) / 60;
+            const serviceTime = parseFloat(document.getElementById('serviceInput').value);
+            const serviceRate = 1 / serviceTime;
+            const numServers = parseInt(document.getElementById('serversInput').value);
+            const simTime = parseFloat(document.getElementById('simTimeInput').value);
+            const numRuns = parseInt(document.getElementById('numRunsInput').value) || 10;
+
+            document.getElementById('simStatus').innerHTML = `<div class="loading"></div> Running ${numRuns} simulation${numRuns > 1 ? 's' : ''}...`;
 
             try {
                 const response = await fetch('/api/simulate', {
@@ -2129,7 +2256,7 @@
                         service_rate: serviceRate,
                         num_servers: numServers,
                         simulation_time: simTime,
-                        num_runs: 10
+                        num_runs: numRuns
                     })
                 });
 
