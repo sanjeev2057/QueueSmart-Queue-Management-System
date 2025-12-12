@@ -4,7 +4,7 @@ expertMode = true
 
 [nix]
 channel = "stable-25_05"
-packages = ["libxcrypt", "pkg-config", "xsimd"]
+packages = ["glibcLocales", "libxcrypt", "pkg-config", "xsimd"]
 
 [workflows]
 runButton = "Project"
@@ -16,15 +16,15 @@ author = "agent"
 
 [[workflows.workflow.tasks]]
 task = "workflow.run"
-args = "Flask Dashboard"
+args = "Dashboard API"
 
 [[workflows.workflow]]
-name = "Flask Dashboard"
+name = "Dashboard API"
 author = "agent"
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"
-args = "python app.py"
+args = "python main.py"
 waitForPort = 5000
 
 [workflows.workflow.metadata]
