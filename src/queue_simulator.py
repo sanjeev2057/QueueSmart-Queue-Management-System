@@ -42,6 +42,7 @@ class SimulationMetrics:
     max_queue_length: int = 0
     server_busy_time: float = 0.0
     simulation_time: float = 0.0
+    num_servers: int = 1
     queue_length_over_time: List[tuple] = field(default_factory=list)
     wait_times: List[float] = field(default_factory=list)
     system_times: List[float] = field(default_factory=list)
@@ -56,7 +57,11 @@ class SimulationMetrics:
     
     @property
     def server_utilization(self) -> float:
-        return self.server_busy_time / self.simulation_time if self.simulation_time > 0 else 0
+        total_server_capacity = self.simulation_time * self.num_servers
+        if total_server_capacity > 0:
+            util = self.server_busy_time / total_server_capacity
+            return min(util, 1.0)
+        return 0
     
     @property
     def throughput(self) -> float:
@@ -185,6 +190,7 @@ class QueueSimulator:
                 self.handle_departure(event)
         
         self.metrics.simulation_time = simulation_time
+        self.metrics.num_servers = self.num_servers
         return self.metrics
 
 def run_multiple_simulations(arrival_rate: float, service_rate: float, num_servers: int,
