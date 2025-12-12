@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Queue Management Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Queue Management Capstone</h1>
+            <p class="subtitle">Simulation & Queueing Theory Dashboard</p>
+        </header>
+
+        <div class="tabs">
+            <button class="tab-btn active" data-tab="simulation">Simulation</button>
+            <button class="tab-btn" data-tab="theory">Queueing Theory</button>
+            <button class="tab-btn" data-tab="comparison">Compare Models</button>
+        </div>
+
+        <div id="simulation" class="tab-content active">
+            <div class="card">
+                <h2>Queue Simulation</h2>
+                <form id="simulation-form">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="sim-arrival-rate">Arrival Rate (λ)</label>
+                            <input type="number" id="sim-arrival-rate" value="5" step="0.1" min="0.1">
+                            <span class="hint">customers/time unit</span>
+                        </div>
+                        <div class="form-group">
+                            <label for="sim-service-rate">Service Rate (μ)</label>
+                            <input type="number" id="sim-service-rate" value="8" step="0.1" min="0.1">
+                            <span class="hint">customers/time unit</span>
+                        </div>
+                        <div class="form-group">
+                            <label for="sim-servers">Number of Servers</label>
+                            <input type="number" id="sim-servers" value="1" min="1" max="10">
+                        </div>
+                        <div class="form-group">
+                            <label for="sim-time">Simulation Time</label>
+                            <input type="number" id="sim-time" value="1000" min="100">
+                            <span class="hint">time units</span>
+                        </div>
+                        <div class="form-group">
+                            <label for="sim-runs">Number of Runs</label>
+                            <input type="number" id="sim-runs" value="10" min="1" max="50">
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Run Simulation</button>
+                </form>
+            </div>
+
+            <div id="simulation-results" class="results-section" style="display: none;">
+                <div class="metrics-grid">
+                    <div class="metric-card">
+                        <div class="metric-value" id="sim-avg-wait">-</div>
+                        <div class="metric-label">Avg Wait Time (Wq)</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-value" id="sim-avg-system">-</div>
+                        <div class="metric-label">Avg System Time (W)</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-value" id="sim-utilization">-</div>
+                        <div class="metric-label">Server Utilization (ρ)</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-value" id="sim-throughput">-</div>
+                        <div class="metric-label">Throughput</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-value" id="sim-max-queue">-</div>
+                        <div class="metric-label">Avg Max Queue Length</div>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="queue-length-chart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div id="theory" class="tab-content">
+            <div class="card">
+                <h2>Queueing Theory Calculator</h2>
+                <form id="theory-form">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="theory-model">Queue Model</label>
+                            <select id="theory-model">
+                                <option value="mm1">M/M/1 (Single Server)</option>
+                                <option value="mmc">M/M/c (Multiple Servers)</option>
+                                <option value="mm1k">M/M/1/K (Finite Queue)</option>
+                                <option value="mg1">M/G/1 (General Service)</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="theory-arrival-rate">Arrival Rate (λ)</label>
+                            <input type="number" id="theory-arrival-rate" value="5" step="0.1" min="0.1">
+                        </div>
+                        <div class="form-group">
+                            <label for="theory-service-rate">Service Rate (μ)</label>
+                            <input type="number" id="theory-service-rate" value="8" step="0.1" min="0.1">
+                        </div>
+                        <div class="form-group" id="servers-group" style="display: none;">
+                            <label for="theory-servers">Number of Servers (c)</label>
+                            <input type="number" id="theory-servers" value="2" min="1" max="20">
+                        </div>
+                        <div class="form-group" id="capacity-group" style="display: none;">
+                            <label for="theory-capacity">Max Capacity (K)</label>
+                            <input type="number" id="theory-capacity" value="10" min="1" max="100">
+                        </div>
+                        <div class="form-group" id="variance-group" style="display: none;">
+                            <label for="theory-variance">Service Variance</label>
+                            <input type="number" id="theory-variance" value="0.0156" step="0.001" min="0">
+                            <span class="hint">0 for deterministic (M/D/1)</span>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Calculate</button>
+                </form>
+            </div>
+
+            <div id="theory-results" class="results-section" style="display: none;">
+                <h3 id="theory-model-name">Results</h3>
+                <div class="metrics-grid">
+                    <div class="metric-card">
+                        <div class="metric-value" id="theory-L">-</div>
+                        <div class="metric-label">Avg Customers in System (L)</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-value" id="theory-Lq">-</div>
+                        <div class="metric-label">Avg Queue Length (Lq)</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-value" id="theory-W">-</div>
+                        <div class="metric-label">Avg Time in System (W)</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-value" id="theory-Wq">-</div>
+                        <div class="metric-label">Avg Wait Time (Wq)</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-value" id="theory-rho">-</div>
+                        <div class="metric-label">Utilization (ρ)</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-value" id="theory-P0">-</div>
+                        <div class="metric-label">Prob. Empty System (P₀)</div>
+                    </div>
+                </div>
+                <div id="extra-metrics"></div>
+            </div>
+        </div>
+
+        <div id="comparison" class="tab-content">
+            <div class="card">
+                <h2>Compare Queue Models</h2>
+                <form id="comparison-form">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="comp-arrival-rate">Arrival Rate (λ)</label>
+                            <input type="number" id="comp-arrival-rate" value="5" step="0.1" min="0.1">
+                        </div>
+                        <div class="form-group">
+                            <label for="comp-service-rate">Service Rate (μ)</label>
+                            <input type="number" id="comp-service-rate" value="8" step="0.1" min="0.1">
+                        </div>
+                        <div class="form-group">
+                            <label for="comp-servers">Servers for M/M/c</label>
+                            <input type="number" id="comp-servers" value="2" min="2" max="10">
+                        </div>
+                        <div class="form-group">
+                            <label for="comp-capacity">Capacity for M/M/1/K</label>
+                            <input type="number" id="comp-capacity" value="10" min="5" max="50">
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Compare All Models</button>
+                </form>
+            </div>
+
+            <div id="comparison-results" class="results-section" style="display: none;">
+                <div class="chart-container">
+                    <canvas id="comparison-chart"></canvas>
+                </div>
+                <div class="table-container">
+                    <table id="comparison-table">
+                        <thead>
+                            <tr>
+                                <th>Model</th>
+                                <th>L</th>
+                                <th>Lq</th>
+                                <th>W</th>
+                                <th>Wq</th>
+                                <th>ρ</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="card info-card">
+            <h3>Queueing Theory Notation</h3>
+            <div class="notation-grid">
+                <div><strong>λ (lambda)</strong>: Arrival rate</div>
+                <div><strong>μ (mu)</strong>: Service rate</div>
+                <div><strong>ρ (rho)</strong>: Server utilization (λ/μ)</div>
+                <div><strong>L</strong>: Average customers in system</div>
+                <div><strong>Lq</strong>: Average customers in queue</div>
+                <div><strong>W</strong>: Average time in system</div>
+                <div><strong>Wq</strong>: Average waiting time in queue</div>
+                <div><strong>P₀</strong>: Probability of empty system</div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>
