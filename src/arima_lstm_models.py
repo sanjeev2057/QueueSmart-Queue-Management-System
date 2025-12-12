@@ -44,14 +44,16 @@ class ARIMAForecaster:
             raise ValueError("Model not fitted. Call fit() first.")
         
         forecast = self.fitted_model.get_forecast(steps=steps)
-        predictions = forecast.predicted_mean.values
+        pred_mean = forecast.predicted_mean
+        predictions = np.asarray(pred_mean).flatten()
         
         conf_lower = None
         conf_upper = None
         if return_conf_int:
             conf_int = forecast.conf_int()
-            conf_lower = conf_int.iloc[:, 0].values
-            conf_upper = conf_int.iloc[:, 1].values
+            conf_int_arr = np.asarray(conf_int)
+            conf_lower = conf_int_arr[:, 0]
+            conf_upper = conf_int_arr[:, 1]
         
         return ForecastResult(
             predictions=predictions,
