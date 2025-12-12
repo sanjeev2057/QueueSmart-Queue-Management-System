@@ -1197,19 +1197,19 @@
                 <div class="how-it-works-steps">
                     <div class="step">
                         <div class="step-content">
-                            <h3><span class="step-number">1</span> Data Collection</h3>
-                            <p>Sensors at dining hall entrances count every person who walks in. Think of them like automatic counters that never get tired or lose count!</p>
-                            <p>This data is sent to our system every few minutes, creating a detailed picture of how many people arrive throughout the day.</p>
+                            <h3><span class="step-number">1</span> Data Collection (Conceptual Design)</h3>
+                            <p>This project demonstrates how sensors <strong>could</strong> work at dining hall entrances to count people. In this educational implementation, we use <strong>synthetic data and simulation models</strong> instead of real sensors.</p>
+                            <p>The synthetic data generator creates realistic arrival patterns based on theoretical distributions, allowing us to test and demonstrate queueing theory concepts.</p>
                         </div>
                         <div class="step-diagram">
                             <div class="diagram-visual">
-                                <div class="diagram-box">👥 Students</div>
+                                <div class="diagram-box">📊 Theory</div>
                                 <span class="diagram-arrow">→</span>
-                                <div class="diagram-box highlight">📡 Sensor</div>
+                                <div class="diagram-box highlight">🔧 Generator</div>
                                 <span class="diagram-arrow">→</span>
-                                <div class="diagram-box">💾 Database</div>
+                                <div class="diagram-box">💾 Synthetic Data</div>
                             </div>
-                            <p style="margin-top: 1rem; color: var(--text-secondary); font-size: 0.9rem;">Sensors detect entries and send data in real-time</p>
+                            <p style="margin-top: 1rem; color: var(--text-secondary); font-size: 0.9rem;">Simulated data based on theoretical arrival distributions</p>
                         </div>
                     </div>
 
@@ -1748,17 +1748,25 @@
                     <div class="card">
                         <h3 style="margin-bottom: 1rem;">✨ The Solution</h3>
                         <ul style="color: var(--text-secondary); line-height: 2;">
-                            <li>Real-time crowd monitoring with sensors</li>
-                            <li>AI-powered predictions for future crowds</li>
-                            <li>Staffing recommendations based on demand</li>
-                            <li>Easy-to-use dashboard for everyone</li>
+                            <li>Simulation-based queue modeling and analysis</li>
+                            <li>AI-powered predictions using synthetic data</li>
+                            <li>Staffing recommendations based on queueing theory</li>
+                            <li>Interactive dashboard for scenario exploration</li>
                         </ul>
                     </div>
                 </div>
 
                 <div class="card" style="background: linear-gradient(135deg, rgba(99, 102, 241, 0.1), rgba(139, 92, 246, 0.1)); border: 1px solid rgba(99, 102, 241, 0.3); margin-bottom: 2rem;">
-                    <p style="margin: 0; color: var(--text-secondary);">
-                        <strong style="color: var(--primary);">📚 Educational Project Note:</strong> This is an academic capstone project developed as part of an Operations Research course (Fall 2025). All data used in this project is <strong>synthetic/simulated</strong> for educational purposes only - no actual dining hall data was collected. The models and simulations demonstrate queueing theory concepts using theoretical distributions and generated datasets.
+                    <p style="margin: 0 0 1rem 0; color: var(--text-secondary);">
+                        <strong style="color: var(--primary);">📚 Educational Project Note:</strong> This is an academic capstone project developed as part of an Operations Research course (Fall 2025).
+                    </p>
+                    <ul style="margin: 0; padding-left: 1.5rem; color: var(--text-secondary); line-height: 1.8;">
+                        <li><strong>No actual sensors were deployed</strong> - the data collection concept is theoretical</li>
+                        <li><strong>No real dining hall data was collected</strong> - all data is synthetically generated</li>
+                        <li><strong>This is a theoretical/academic project</strong> using simulations and queueing theory models</li>
+                    </ul>
+                    <p style="margin: 1rem 0 0 0; color: var(--text-secondary);">
+                        <strong>What was actually implemented:</strong> Queue simulation models (M/M/1, M/M/s, M/M/c), synthetic data generator, ARIMA & LSTM forecasting on synthetic data, interactive dashboard for scenario analysis, and theoretical queueing theory applications.
                     </p>
                 </div>
 
