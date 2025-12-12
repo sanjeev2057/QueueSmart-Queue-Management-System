@@ -99,7 +99,8 @@ class QueueSimulator:
         self.customers[customer.id] = customer
         self.metrics.total_customers += 1
         
-        if self.max_queue_size is not None and len(self.waiting_queue) >= self.max_queue_size:
+        total_in_system = len(self.waiting_queue) + self.servers_busy
+        if self.max_queue_size is not None and total_in_system >= self.max_queue_size:
             self.customers_rejected += 1
             return
         
