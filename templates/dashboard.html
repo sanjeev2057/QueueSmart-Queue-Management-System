@@ -1509,7 +1509,7 @@
                     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem;">
                         <div class="input-group">
                             <label>Arrivals per Hour</label>
-                            <input type="number" id="scenarioArrivals" value="180" min="10" max="500">
+                            <input type="number" id="scenarioArrivals" value="50" min="10" max="500">
                         </div>
                         <div class="input-group">
                             <label>Service Time (min)</label>
@@ -1517,11 +1517,11 @@
                         </div>
                         <div class="input-group">
                             <label>Baseline Servers</label>
-                            <input type="number" id="scenarioBaseline" value="5" min="1" max="20">
+                            <input type="number" id="scenarioBaseline" value="3" min="1" max="20">
                         </div>
                         <div class="input-group">
                             <label>Improved Servers</label>
-                            <input type="number" id="scenarioImproved" value="7" min="1" max="20">
+                            <input type="number" id="scenarioImproved" value="5" min="1" max="20">
                         </div>
                     </div>
                     <button class="btn btn-primary" style="margin-top: 1rem;" onclick="runScenario()">
@@ -2098,6 +2098,19 @@
             }
         }
 
+        function formatMetric(value, suffix = '') {
+            if (value === null || value === undefined) return 'N/A';
+            if (!isFinite(value)) return '∞ (Unstable)';
+            return value + suffix;
+        }
+
+        function formatUtilization(pct, isStable) {
+            if (pct >= 100) {
+                return `<span style="color: #ef4444; font-weight: bold;">Unstable (${pct}%)</span>`;
+            }
+            return pct + '%';
+        }
+
         async function runScenario() {
             const arrivals = parseFloat(document.getElementById('scenarioArrivals').value);
             const service = parseFloat(document.getElementById('scenarioService').value);
@@ -2120,19 +2133,44 @@
 
                 const data = await response.json();
 
+                const baselineSim = data.baseline.simulation;
+                const improvedSim = data.improved.simulation;
+
                 document.getElementById('baselineServers').textContent = baseline;
-                document.getElementById('baselineWait').textContent = data.baseline.simulation.avg_wait_minutes + ' min';
-                document.getElementById('baselineUtil').textContent = data.baseline.simulation.utilization_pct + '%';
-                document.getElementById('baselineThroughput').textContent = data.baseline.simulation.throughput_per_hour + '/hr';
+                
+                if (baselineSim.is_stable === false || baselineSim.avg_wait_minutes === null) {
+                    document.getElementById('baselineWait').innerHTML = '<span style="color: #ef4444;">∞ (Unstable)</span>';
+                    document.getElementById('baselineUtil').innerHTML = `<span style="color: #ef4444; font-weight: bold;">Unstable (${baselineSim.utilization_pct}%)</span>`;
+                    document.getElementById('baselineThroughput').textContent = baselineSim.throughput_per_hour + '/hr (max capacity)';
+                } else {
+                    document.getElementById('baselineWait').textContent = baselineSim.avg_wait_minutes + ' min';
+                    document.getElementById('baselineUtil').textContent = baselineSim.utilization_pct + '%';
+                    document.getElementById('baselineThroughput').textContent = baselineSim.throughput_per_hour + '/hr';
+                }
 
                 document.getElementById('improvedServers').textContent = improved;
-                document.getElementById('improvedWait').textContent = data.improved.simulation.avg_wait_minutes + ' min';
-                document.getElementById('improvedUtil').textContent = data.improved.simulation.utilization_pct + '%';
-                document.getElementById('improvedThroughput').textContent = data.improved.simulation.throughput_per_hour + '/hr';
+                
+                if (improvedSim.is_stable === false || improvedSim.avg_wait_minutes === null) {
+                    document.getElementById('improvedWait').innerHTML = '<span style="color: #ef4444;">∞ (Unstable)</span>';
+                    document.getElementById('improvedUtil').innerHTML = `<span style="color: #ef4444; font-weight: bold;">Unstable (${improvedSim.utilization_pct}%)</span>`;
+                    document.getElementById('improvedThroughput').textContent = improvedSim.throughput_per_hour + '/hr (max capacity)';
+                } else {
+                    document.getElementById('improvedWait').textContent = improvedSim.avg_wait_minutes + ' min';
+                    document.getElementById('improvedUtil').textContent = improvedSim.utilization_pct + '%';
+                    document.getElementById('improvedThroughput').textContent = improvedSim.throughput_per_hour + '/hr';
+                }
 
                 document.getElementById('improvementBanner').style.display = 'block';
-                document.getElementById('improvementValue').textContent = data.improvement.wait_reduction_pct + '%';
-                document.getElementById('improvementRec').textContent = data.improvement.recommendation;
+                
+                if (data.improvement.has_unstable || baselineSim.is_stable === false || improvedSim.is_stable === false) {
+                    const minServers = Math.max(baselineSim.min_servers_needed || 0, improvedSim.min_servers_needed || 0);
+                    const warning = baselineSim.warning || improvedSim.warning || data.improvement.recommendation || `Need at least ${minServers} servers for stability.`;
+                    document.getElementById('improvementValue').innerHTML = '<span style="color: #f59e0b;">⚠️ Check Stability</span>';
+                    document.getElementById('improvementRec').innerHTML = `<span style="color: #ef4444;">${warning}</span>`;
+                } else {
+                    document.getElementById('improvementValue').textContent = data.improvement.wait_reduction_pct + '%';
+                    document.getElementById('improvementRec').textContent = data.improvement.recommendation;
+                }
 
             } catch (error) {
                 console.error('Scenario error:', error);

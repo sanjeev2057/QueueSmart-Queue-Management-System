@@ -36,22 +36,39 @@ class ScenarioComparator:
         
         arrival_rate = config.arrivals_per_hour / 60
         service_rate = 1 / config.service_time_minutes
+        utilization = arrival_rate / (config.num_servers * service_rate)
         
-        sim_results = run_multiple_simulations(
-            arrival_rate=arrival_rate,
-            service_rate=service_rate,
-            num_servers=config.num_servers,
-            simulation_time=self.simulation_time,
-            num_runs=self.num_runs
-        )
+        min_servers_needed = int(np.ceil(arrival_rate / service_rate)) + 1
         
-        sim_metrics = {
-            'avg_wait_minutes': round(sim_results['avg_wait_time'] * 60, 2),
-            'avg_system_time_minutes': round(sim_results['avg_system_time'] * 60, 2),
-            'utilization_pct': round(sim_results['avg_utilization'] * 100, 1),
-            'throughput_per_hour': round(sim_results['avg_throughput'] * 60, 1),
-            'max_queue_length': round(sim_results['avg_max_queue_length'], 1)
-        }
+        if utilization >= 1.0:
+            sim_metrics = {
+                'avg_wait_minutes': None,
+                'avg_system_time_minutes': None,
+                'utilization_pct': round(utilization * 100, 1),
+                'throughput_per_hour': round(config.num_servers * service_rate * 60, 1),
+                'max_queue_length': None,
+                'is_stable': False,
+                'min_servers_needed': min_servers_needed,
+                'warning': f'System unstable! Arrivals ({config.arrivals_per_hour}/hr) exceed capacity ({round(config.num_servers * service_rate * 60, 1)}/hr). Need at least {min_servers_needed} servers.'
+            }
+        else:
+            sim_results = run_multiple_simulations(
+                arrival_rate=arrival_rate,
+                service_rate=service_rate,
+                num_servers=config.num_servers,
+                simulation_time=self.simulation_time,
+                num_runs=self.num_runs
+            )
+            
+            sim_metrics = {
+                'avg_wait_minutes': round(sim_results['avg_wait_time'] * 60, 2),
+                'avg_system_time_minutes': round(sim_results['avg_system_time'] * 60, 2),
+                'utilization_pct': round(sim_results['avg_utilization'] * 100, 1),
+                'throughput_per_hour': round(sim_results['avg_throughput'] * 60, 1),
+                'max_queue_length': round(sim_results['avg_max_queue_length'], 1),
+                'is_stable': True,
+                'min_servers_needed': min_servers_needed
+            }
         
         comparison = self._compare_theory_simulation(theory, sim_metrics)
         
@@ -105,11 +122,26 @@ class ScenarioComparator:
     
     def _calculate_improvement(self, baseline: ScenarioResult, 
                                improved: ScenarioResult) -> Dict:
-        baseline_wait = baseline.simulation_metrics.get('avg_wait_minutes', 0)
-        improved_wait = improved.simulation_metrics.get('avg_wait_minutes', 0)
+        baseline_stable = baseline.simulation_metrics.get('is_stable', True)
+        improved_stable = improved.simulation_metrics.get('is_stable', True)
+        
+        baseline_wait = baseline.simulation_metrics.get('avg_wait_minutes')
+        improved_wait = improved.simulation_metrics.get('avg_wait_minutes')
         
         baseline_util = baseline.simulation_metrics.get('utilization_pct', 0)
         improved_util = improved.simulation_metrics.get('utilization_pct', 0)
+        
+        if not baseline_stable or not improved_stable or baseline_wait is None or improved_wait is None:
+            min_servers = baseline.simulation_metrics.get('min_servers_needed') or improved.simulation_metrics.get('min_servers_needed')
+            return {
+                'wait_reduction_minutes': None,
+                'wait_reduction_pct': None,
+                'utilization_change_pct': round(improved_util - baseline_util, 1) if baseline_util and improved_util else None,
+                'throughput_change_per_hour': None,
+                'servers_added': improved.config.num_servers - baseline.config.num_servers,
+                'recommendation': f'System unstable - need at least {min_servers} servers for arrivals to be served.',
+                'has_unstable': True
+            }
         
         wait_reduction = baseline_wait - improved_wait
         wait_reduction_pct = (wait_reduction / baseline_wait * 100) if baseline_wait > 0 else 0
@@ -126,7 +158,8 @@ class ScenarioComparator:
             'utilization_change_pct': round(util_change, 1),
             'throughput_change_per_hour': round(throughput_change, 1),
             'servers_added': improved.config.num_servers - baseline.config.num_servers,
-            'recommendation': self._get_recommendation(wait_reduction_pct, util_change)
+            'recommendation': self._get_recommendation(wait_reduction_pct, util_change),
+            'has_unstable': False
         }
     
     def _get_recommendation(self, wait_reduction_pct: float, 
