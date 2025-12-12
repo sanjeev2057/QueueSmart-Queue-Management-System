@@ -266,6 +266,7 @@ async def optimal_servers(request: OptimalServersRequest):
 
 @app.post("/api/sensitivity")
 async def sensitivity(request: SensitivityRequest):
+    import math
     try:
         scenarios = sensitivity_analysis(
             arrival_rate=request.arrival_rate,
@@ -276,13 +277,15 @@ async def sensitivity(request: SensitivityRequest):
         
         scenario_list = []
         for s in scenarios:
+            is_stable = not (math.isinf(s.avg_wait_time) or math.isinf(s.avg_queue_length))
             scenario_list.append({
                 'scenario_name': s.scenario_name,
                 'arrival_rate': round(s.arrival_rate, 1),
                 'percent_change': round(s.percent_change, 1),
-                'avg_wait_minutes': round(s.avg_wait_time * 60, 2),
+                'avg_wait_minutes': round(s.avg_wait_time * 60, 2) if is_stable else 'Unstable',
                 'utilization': round(s.utilization * 100, 1),
-                'avg_queue_length': round(s.avg_queue_length, 2)
+                'avg_queue_length': round(s.avg_queue_length, 2) if is_stable else 'Unstable',
+                'is_stable': is_stable
             })
         
         return {'scenarios': scenario_list}

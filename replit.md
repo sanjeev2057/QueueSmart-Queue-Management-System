@@ -68,7 +68,15 @@ An immersive educational website (ages 10+) for dining hall queue management, fe
 - Baseline vs Improved comparison cards with dynamic styling
 - Visual improvement metrics with emoji feedback
 
-### 6. Glossary
+### 6. Cost Optimizer (NEW)
+- Cost calculator: Enter arrivals, service rate, servers, and costs
+- Calculates server cost, waiting cost, and total cost per hour
+- Find Optimal Staffing: Algorithm finds cost-minimizing number of servers
+- Displays optimization table with all analyzed options
+- Based on OR Textbook Section 9.7 cost optimization formulas
+- Formula: Total Cost = (Cost per Server x Servers) + (Cost per Wait x Avg Customers in System)
+
+### 7. Glossary
 - 14 key terms with icons, analogies, and simple definitions
 - "Did You Know?" trivia for each term
 - Extended explanations for simulation concepts with real-world examples
@@ -94,6 +102,9 @@ An immersive educational website (ages 10+) for dining hall queue management, fe
 - `POST /api/forecast` - Generate ARIMA/LSTM/Hybrid forecast
 - `POST /api/data/generate` - Generate synthetic arrival data
 - `GET /api/data/summary` - Get data summary statistics
+- `POST /api/cost-analysis` - Calculate total cost for given configuration
+- `POST /api/optimal-servers` - Find cost-minimizing number of servers
+- `POST /api/sensitivity` - Sensitivity analysis for arrival rate variations
 - `GET /api/health` - Health check
 
 ## Key Formulas (Verified)
