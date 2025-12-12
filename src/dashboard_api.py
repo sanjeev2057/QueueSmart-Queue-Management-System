@@ -17,6 +17,7 @@ from .scenario_comparison import (
 )
 from .arima_lstm_models import forecast_arrivals, ARIMAForecaster, SimpleLSTMForecaster
 from .queue_simulator import run_multiple_simulations
+from .cost_optimization import calculate_total_cost, find_optimal_servers, sensitivity_analysis
 
 app = FastAPI(
     title="Queue Management API",
@@ -54,6 +55,26 @@ class ForecastRequest(BaseModel):
 class DataGenerationRequest(BaseModel):
     num_days: int = Field(14, ge=1, le=30)
     seed: int = Field(42)
+
+class CostAnalysisRequest(BaseModel):
+    arrival_rate: float = Field(..., gt=0, description="Arrivals per hour")
+    service_rate: float = Field(..., gt=0, description="Service rate per server per hour")
+    num_servers: int = Field(..., ge=1, description="Number of servers")
+    cost_per_server: float = Field(..., gt=0, description="Cost per server per hour ($)")
+    cost_per_wait: float = Field(..., gt=0, description="Cost per customer waiting per hour ($)")
+
+class OptimalServersRequest(BaseModel):
+    arrival_rate: float = Field(..., gt=0, description="Arrivals per hour")
+    service_rate: float = Field(..., gt=0, description="Service rate per server per hour")
+    cost_per_server: float = Field(..., gt=0, description="Cost per server per hour ($)")
+    cost_per_wait: float = Field(..., gt=0, description="Cost per customer waiting per hour ($)")
+    max_servers: int = Field(50, ge=1, le=100, description="Maximum servers to consider")
+
+class SensitivityRequest(BaseModel):
+    arrival_rate: float = Field(..., gt=0, description="Base arrival rate per hour")
+    service_rate: float = Field(..., gt=0, description="Service rate per server per hour")
+    num_servers: int = Field(..., ge=1, description="Number of servers")
+    variation_percent: int = Field(10, ge=1, le=50, description="Variation percentage")
 
 @app.get("/", response_class=HTMLResponse)
 async def root():
@@ -186,6 +207,88 @@ async def data_summary():
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/api/cost-analysis")
+async def cost_analysis(request: CostAnalysisRequest):
+    try:
+        result = calculate_total_cost(
+            arrival_rate=request.arrival_rate,
+            service_rate=request.service_rate,
+            num_servers=request.num_servers,
+            cost_per_server_hour=request.cost_per_server,
+            cost_per_customer_hour=request.cost_per_wait
+        )
+        
+        return {
+            'num_servers': result.num_servers,
+            'server_cost_per_hour': result.server_cost_per_hour,
+            'waiting_cost_per_hour': result.waiting_cost_per_hour,
+            'avg_customers_in_system': round(result.avg_customers_in_system, 2),
+            'server_cost_total': round(result.server_cost_total, 2),
+            'waiting_cost_total': round(result.waiting_cost_total, 2),
+            'total_cost': round(result.total_cost, 2),
+            'utilization': round(result.utilization * 100, 1),
+            'avg_wait_time': round(result.avg_wait_time * 60, 2)
+        }
+        
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+@app.post("/api/optimal-servers")
+async def optimal_servers(request: OptimalServersRequest):
+    try:
+        optimal, analyses = find_optimal_servers(
+            arrival_rate=request.arrival_rate,
+            service_rate=request.service_rate,
+            cost_per_server_hour=request.cost_per_server,
+            cost_per_customer_hour=request.cost_per_wait,
+            max_servers=request.max_servers
+        )
+        
+        analysis_list = []
+        for a in analyses:
+            analysis_list.append({
+                'num_servers': a.num_servers,
+                'server_cost': round(a.server_cost_total, 2),
+                'waiting_cost': round(a.waiting_cost_total, 2),
+                'total_cost': round(a.total_cost, 2),
+                'utilization': round(a.utilization * 100, 1),
+                'avg_wait_minutes': round(a.avg_wait_time * 60, 2)
+            })
+        
+        return {
+            'optimal_servers': optimal,
+            'analyses': analysis_list
+        }
+        
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+@app.post("/api/sensitivity")
+async def sensitivity(request: SensitivityRequest):
+    try:
+        scenarios = sensitivity_analysis(
+            arrival_rate=request.arrival_rate,
+            service_rate=request.service_rate,
+            num_servers=request.num_servers,
+            variation_percent=request.variation_percent
+        )
+        
+        scenario_list = []
+        for s in scenarios:
+            scenario_list.append({
+                'scenario_name': s.scenario_name,
+                'arrival_rate': round(s.arrival_rate, 1),
+                'percent_change': round(s.percent_change, 1),
+                'avg_wait_minutes': round(s.avg_wait_time * 60, 2),
+                'utilization': round(s.utilization * 100, 1),
+                'avg_queue_length': round(s.avg_queue_length, 2)
+            })
+        
+        return {'scenarios': scenario_list}
+        
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
 
 @app.get("/api/health")
 async def health_check():

@@ -1278,6 +1278,7 @@
                 <li><a href="#" onclick="navigateTo('simulation'); return false;" role="menuitem">Simulation</a></li>
                 <li><a href="#" onclick="navigateTo('forecast'); return false;" role="menuitem">Forecast</a></li>
                 <li><a href="#" onclick="navigateTo('scenarios'); return false;" role="menuitem">Scenarios</a></li>
+                <li><a href="#" onclick="navigateTo('cost-optimizer'); return false;" role="menuitem">Cost Optimizer</a></li>
                 <li><a href="#" onclick="navigateTo('glossary'); return false;" role="menuitem">Glossary</a></li>
                 <li><a href="#" onclick="navigateTo('about'); return false;" role="menuitem">About</a></li>
                 <li><a href="#" onclick="navigateTo('contact'); return false;" role="menuitem">Contact</a></li>
@@ -2093,6 +2094,145 @@
         </section>
     </main>
 
+    <main id="cost-optimizer" class="page">
+        <section class="dashboard-section">
+            <div class="container">
+                <div class="dashboard-header">
+                    <div>
+                        <h2>💰 Cost Optimizer</h2>
+                        <p style="color: var(--text-secondary);">Find the sweet spot between staffing costs and customer wait times!</p>
+                    </div>
+                </div>
+
+                <div class="analogy-box">
+                    <h4>⚖️ The Manager's Dilemma...</h4>
+                    <p>Every dining hall manager faces this: Hire more staff = happier customers but higher costs. Fewer staff = lower costs but longer lines. This tool uses math to find the PERFECT balance where total costs (staffing + waiting) are minimized!</p>
+                </div>
+
+                <div class="card" style="margin-bottom: 2rem;">
+                    <h3 style="margin-bottom: 1.5rem;">🧮 Cost Calculator</h3>
+                    <p style="color: var(--text-secondary); font-size: 0.85rem; margin-bottom: 1rem;">Enter your costs and system parameters to see the total cost breakdown.</p>
+                    
+                    <div class="scenario-sliders">
+                        <div class="slider-group">
+                            <div class="slider-header">
+                                <label>👥 Arrivals per Hour</label>
+                                <input type="number" class="slider-input" id="costArrivalsInput" value="100" min="1">
+                            </div>
+                            <input type="range" id="costArrivals" min="10" max="500" value="100" 
+                                   oninput="document.getElementById('costArrivalsInput').value = this.value">
+                            <div class="slider-hint">How many customers arrive per hour</div>
+                        </div>
+
+                        <div class="slider-group">
+                            <div class="slider-header">
+                                <label>⚡ Service Rate (per server/hour)</label>
+                                <input type="number" class="slider-input" id="costServiceInput" value="20" min="1">
+                            </div>
+                            <input type="range" id="costService" min="5" max="60" value="20"
+                                   oninput="document.getElementById('costServiceInput').value = this.value">
+                            <div class="slider-hint">How many customers each server can handle per hour</div>
+                        </div>
+
+                        <div class="slider-group">
+                            <div class="slider-header">
+                                <label>🧑‍💼 Number of Servers</label>
+                                <input type="number" class="slider-input" id="costServersInput" value="6" min="1">
+                            </div>
+                            <input type="range" id="costServers" min="1" max="30" value="6"
+                                   oninput="document.getElementById('costServersInput').value = this.value">
+                            <div class="slider-hint">Current number of servers/stations</div>
+                        </div>
+
+                        <div class="slider-group">
+                            <div class="slider-header">
+                                <label>💵 Cost per Server ($/hour)</label>
+                                <input type="number" class="slider-input" id="costPerServerInput" value="15" min="1" step="0.5">
+                            </div>
+                            <input type="range" id="costPerServer" min="5" max="50" value="15" step="0.5"
+                                   oninput="document.getElementById('costPerServerInput').value = this.value">
+                            <div class="slider-hint">Hourly wage or cost per server</div>
+                        </div>
+
+                        <div class="slider-group">
+                            <div class="slider-header">
+                                <label>⏰ Cost of Waiting ($/customer-hour)</label>
+                                <input type="number" class="slider-input" id="costPerWaitInput" value="10" min="1" step="0.5">
+                            </div>
+                            <input type="range" id="costPerWait" min="1" max="100" value="10" step="0.5"
+                                   oninput="document.getElementById('costPerWaitInput').value = this.value">
+                            <div class="slider-hint">Value of customer time (lost productivity, dissatisfaction)</div>
+                        </div>
+                    </div>
+
+                    <button class="btn btn-primary" style="margin-top: 1.5rem; width: 100%;" onclick="runCostAnalysis()">
+                        💰 Calculate Costs
+                    </button>
+                </div>
+
+                <div id="costResults" class="card" style="display: none; margin-bottom: 2rem;">
+                    <h3 style="margin-bottom: 1rem;">📊 Cost Breakdown</h3>
+                    <div class="comparison-grid" style="grid-template-columns: repeat(3, 1fr);">
+                        <div class="card" style="text-align: center; background: var(--bg-secondary);">
+                            <div style="font-size: 2rem; margin-bottom: 0.5rem;">👥</div>
+                            <p style="color: var(--text-secondary); font-size: 0.8rem;">Server Costs</p>
+                            <div id="costServerTotal" style="font-size: 1.5rem; font-weight: bold; color: var(--primary);">$--</div>
+                            <p style="font-size: 0.75rem; color: var(--text-secondary);">per hour</p>
+                        </div>
+                        <div class="card" style="text-align: center; background: var(--bg-secondary);">
+                            <div style="font-size: 2rem; margin-bottom: 0.5rem;">⏳</div>
+                            <p style="color: var(--text-secondary); font-size: 0.8rem;">Waiting Costs</p>
+                            <div id="costWaitTotal" style="font-size: 1.5rem; font-weight: bold; color: #f59e0b;">$--</div>
+                            <p style="font-size: 0.75rem; color: var(--text-secondary);">per hour</p>
+                        </div>
+                        <div class="card" style="text-align: center; background: var(--bg-secondary);">
+                            <div style="font-size: 2rem; margin-bottom: 0.5rem;">💰</div>
+                            <p style="color: var(--text-secondary); font-size: 0.8rem;">Total Cost</p>
+                            <div id="costTotalAmount" style="font-size: 1.5rem; font-weight: bold; color: #10b981;">$--</div>
+                            <p style="font-size: 0.75rem; color: var(--text-secondary);">per hour</p>
+                        </div>
+                    </div>
+                    <div style="margin-top: 1.5rem; padding: 1rem; background: var(--bg-secondary); border-radius: 8px;">
+                        <p><strong>System Metrics:</strong></p>
+                        <p style="color: var(--text-secondary);">Utilization: <span id="costUtilization">--</span>% | Avg Wait: <span id="costAvgWait">--</span> min | Customers in System: <span id="costCustomers">--</span></p>
+                    </div>
+                </div>
+
+                <div class="card" style="margin-bottom: 2rem;">
+                    <h3 style="margin-bottom: 1rem;">🎯 Find Optimal Staffing</h3>
+                    <p style="color: var(--text-secondary); margin-bottom: 1rem;">Let the algorithm find the number of servers that minimizes total cost!</p>
+                    <button class="btn btn-secondary" style="width: 100%;" onclick="findOptimalServers()">
+                        🔍 Find Optimal Number of Servers
+                    </button>
+                </div>
+
+                <div id="optimalResults" class="card" style="display: none;">
+                    <h3 style="margin-bottom: 1rem;">🏆 Optimization Results</h3>
+                    <div style="text-align: center; padding: 2rem; background: linear-gradient(135deg, var(--primary) 0%, #818cf8 100%); border-radius: 12px; margin-bottom: 1.5rem;">
+                        <p style="color: rgba(255,255,255,0.8); margin-bottom: 0.5rem;">Optimal Number of Servers</p>
+                        <div id="optimalServerCount" style="font-size: 3rem; font-weight: bold; color: white;">--</div>
+                        <p style="color: rgba(255,255,255,0.8); margin-top: 0.5rem;">Minimum Total Cost: <span id="optimalMinCost" style="font-weight: bold;">$--</span>/hour</p>
+                    </div>
+                    <div id="costChart" style="max-height: 300px; overflow-x: auto;">
+                        <table style="width: 100%; border-collapse: collapse;">
+                            <thead>
+                                <tr style="border-bottom: 2px solid var(--border);">
+                                    <th style="padding: 0.75rem; text-align: left;">Servers</th>
+                                    <th style="padding: 0.75rem; text-align: right;">Server Cost</th>
+                                    <th style="padding: 0.75rem; text-align: right;">Wait Cost</th>
+                                    <th style="padding: 0.75rem; text-align: right;">Total</th>
+                                    <th style="padding: 0.75rem; text-align: right;">Utilization</th>
+                                </tr>
+                            </thead>
+                            <tbody id="costTableBody">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
     <main id="contact" class="page">
         <section class="section">
             <div class="container">
@@ -2607,6 +2747,110 @@
             setTimeout(() => {
                 document.getElementById('contactSuccess').classList.remove('show');
             }, 5000);
+        }
+
+        async function runCostAnalysis() {
+            const arrivals = parseFloat(document.getElementById('costArrivalsInput').value) || 100;
+            const serviceRate = parseFloat(document.getElementById('costServiceInput').value) || 20;
+            const servers = parseInt(document.getElementById('costServersInput').value) || 6;
+            const costPerServer = parseFloat(document.getElementById('costPerServerInput').value) || 15;
+            const costPerWait = parseFloat(document.getElementById('costPerWaitInput').value) || 10;
+
+            try {
+                const response = await fetch('/api/cost-analysis', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        arrival_rate: arrivals,
+                        service_rate: serviceRate,
+                        num_servers: servers,
+                        cost_per_server: costPerServer,
+                        cost_per_wait: costPerWait
+                    })
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.detail || 'Cost analysis failed');
+                }
+
+                const data = await response.json();
+
+                document.getElementById('costServerTotal').textContent = '$' + data.server_cost_total.toFixed(2);
+                document.getElementById('costWaitTotal').textContent = '$' + data.waiting_cost_total.toFixed(2);
+                document.getElementById('costTotalAmount').textContent = '$' + data.total_cost.toFixed(2);
+                document.getElementById('costUtilization').textContent = data.utilization.toFixed(1);
+                document.getElementById('costAvgWait').textContent = data.avg_wait_time.toFixed(2);
+                document.getElementById('costCustomers').textContent = data.avg_customers_in_system.toFixed(2);
+
+                document.getElementById('costResults').style.display = 'block';
+
+            } catch (error) {
+                alert('Error: ' + error.message);
+                console.error('Cost analysis error:', error);
+            }
+        }
+
+        async function findOptimalServers() {
+            const arrivals = parseFloat(document.getElementById('costArrivalsInput').value) || 100;
+            const serviceRate = parseFloat(document.getElementById('costServiceInput').value) || 20;
+            const costPerServer = parseFloat(document.getElementById('costPerServerInput').value) || 15;
+            const costPerWait = parseFloat(document.getElementById('costPerWaitInput').value) || 10;
+
+            try {
+                const response = await fetch('/api/optimal-servers', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        arrival_rate: arrivals,
+                        service_rate: serviceRate,
+                        cost_per_server: costPerServer,
+                        cost_per_wait: costPerWait,
+                        max_servers: 50
+                    })
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.detail || 'Optimization failed');
+                }
+
+                const data = await response.json();
+
+                document.getElementById('optimalServerCount').textContent = data.optimal_servers;
+                
+                const optimalAnalysis = data.analyses.find(a => a.num_servers === data.optimal_servers);
+                if (optimalAnalysis) {
+                    document.getElementById('optimalMinCost').textContent = '$' + optimalAnalysis.total_cost.toFixed(2);
+                }
+
+                const tbody = document.getElementById('costTableBody');
+                tbody.innerHTML = '';
+                
+                data.analyses.forEach(a => {
+                    const isOptimal = a.num_servers === data.optimal_servers;
+                    const row = document.createElement('tr');
+                    row.style.borderBottom = '1px solid var(--border)';
+                    if (isOptimal) {
+                        row.style.background = 'rgba(99, 102, 241, 0.2)';
+                        row.style.fontWeight = 'bold';
+                    }
+                    row.innerHTML = `
+                        <td style="padding: 0.75rem;">${a.num_servers}${isOptimal ? ' ⭐' : ''}</td>
+                        <td style="padding: 0.75rem; text-align: right;">$${a.server_cost.toFixed(2)}</td>
+                        <td style="padding: 0.75rem; text-align: right;">$${a.waiting_cost.toFixed(2)}</td>
+                        <td style="padding: 0.75rem; text-align: right;">$${a.total_cost.toFixed(2)}</td>
+                        <td style="padding: 0.75rem; text-align: right;">${a.utilization.toFixed(1)}%</td>
+                    `;
+                    tbody.appendChild(row);
+                });
+
+                document.getElementById('optimalResults').style.display = 'block';
+
+            } catch (error) {
+                alert('Error: ' + error.message);
+                console.error('Optimization error:', error);
+            }
         }
 
         document.addEventListener('DOMContentLoaded', () => {
