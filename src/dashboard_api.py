@@ -18,6 +18,9 @@ from .scenario_comparison import (
 from .arima_lstm_models import forecast_arrivals, ARIMAForecaster, SimpleLSTMForecaster
 from .queue_simulator import run_multiple_simulations
 from .cost_optimization import calculate_total_cost, find_optimal_servers, sensitivity_analysis
+from .predictive_calculator import (
+    estimate_arrival_rate, estimate_service_rate, estimate_servers_needed
+)
 
 app = FastAPI(
     title="Queue Management API",
@@ -75,6 +78,21 @@ class SensitivityRequest(BaseModel):
     service_rate: float = Field(..., gt=0, description="Service rate per server per hour")
     num_servers: int = Field(..., ge=1, description="Number of servers")
     variation_percent: int = Field(10, ge=1, le=50, description="Variation percentage")
+
+class EstimateArrivalRateRequest(BaseModel):
+    target_wait_time: float = Field(..., gt=0, description="Target wait time in minutes")
+    num_servers: int = Field(..., ge=1, description="Number of servers")
+    service_rate: float = Field(..., gt=0, description="Service rate per server per hour")
+
+class EstimateServiceRateRequest(BaseModel):
+    target_wait_time: float = Field(..., gt=0, description="Target wait time in minutes")
+    num_servers: int = Field(..., ge=1, description="Number of servers")
+    arrival_rate: float = Field(..., gt=0, description="Arrival rate per hour")
+
+class EstimateServersRequest(BaseModel):
+    target_wait_time: float = Field(..., gt=0, description="Target wait time in minutes")
+    arrival_rate: float = Field(..., gt=0, description="Arrival rate per hour")
+    service_rate: float = Field(..., gt=0, description="Service rate per server per hour")
 
 @app.get("/", response_class=HTMLResponse)
 async def root():
@@ -290,6 +308,69 @@ async def sensitivity(request: SensitivityRequest):
         
         return {'scenarios': scenario_list}
         
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+@app.post("/api/estimate-arrival-rate")
+async def api_estimate_arrival_rate(request: EstimateArrivalRateRequest):
+    try:
+        service_rate_per_min = request.service_rate / 60
+        result = estimate_arrival_rate(
+            target_wait_time=request.target_wait_time,
+            num_servers=request.num_servers,
+            service_rate=service_rate_per_min
+        )
+        return {
+            'estimated_arrival_rate': round(result.value * 60, 2),
+            'utilization': round(result.utilization * 100, 1),
+            'actual_wait_time': round(result.avg_wait_time, 2),
+            'avg_queue_length': round(result.avg_queue_length, 2),
+            'is_stable': result.is_stable,
+            'method': result.method
+        }
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+@app.post("/api/estimate-service-rate")
+async def api_estimate_service_rate(request: EstimateServiceRateRequest):
+    try:
+        arrival_rate_per_min = request.arrival_rate / 60
+        result = estimate_service_rate(
+            target_wait_time=request.target_wait_time,
+            num_servers=request.num_servers,
+            arrival_rate=arrival_rate_per_min
+        )
+        service_time_minutes = 1.0 / result.value
+        return {
+            'estimated_service_rate': round(result.value * 60, 2),
+            'estimated_service_time': round(service_time_minutes, 2),
+            'utilization': round(result.utilization * 100, 1),
+            'actual_wait_time': round(result.avg_wait_time, 2),
+            'avg_queue_length': round(result.avg_queue_length, 2),
+            'is_stable': result.is_stable,
+            'method': result.method
+        }
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+@app.post("/api/estimate-servers")
+async def api_estimate_servers(request: EstimateServersRequest):
+    try:
+        arrival_rate_per_min = request.arrival_rate / 60
+        service_rate_per_min = request.service_rate / 60
+        result = estimate_servers_needed(
+            target_wait_time=request.target_wait_time,
+            arrival_rate=arrival_rate_per_min,
+            service_rate=service_rate_per_min
+        )
+        return {
+            'estimated_servers': int(result.value),
+            'utilization': round(result.utilization * 100, 1),
+            'actual_wait_time': round(result.avg_wait_time, 2),
+            'avg_queue_length': round(result.avg_queue_length, 2),
+            'is_stable': result.is_stable,
+            'method': result.method
+        }
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
 

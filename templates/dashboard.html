@@ -1109,6 +1109,49 @@
             line-height: 1.7;
         }
 
+        .calc-tab {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            padding: 0.75rem 1.25rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .calc-tab:hover {
+            background: var(--bg-card);
+            border-color: var(--primary);
+        }
+
+        .calc-tab.active {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: white;
+        }
+
+        .calc-panel {
+            animation: fadeIn 0.3s ease;
+        }
+
+        .info-box {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.1) 0%, rgba(99, 102, 241, 0.05) 100%);
+            border: 1px solid rgba(99, 102, 241, 0.3);
+            border-radius: 12px;
+            padding: 1.5rem;
+        }
+
+        .info-box h4 {
+            color: var(--primary);
+            margin-bottom: 0.5rem;
+        }
+
+        .info-box p {
+            color: var(--text-secondary);
+            margin: 0;
+            line-height: 1.6;
+        }
+
         footer {
             background: var(--bg-secondary);
             border-top: 1px solid var(--border);
@@ -1279,6 +1322,7 @@
                 <li><a href="#" onclick="navigateTo('forecast'); return false;" role="menuitem">Forecast</a></li>
                 <li><a href="#" onclick="navigateTo('scenarios'); return false;" role="menuitem">Scenarios</a></li>
                 <li><a href="#" onclick="navigateTo('cost-optimizer'); return false;" role="menuitem">Cost Optimizer</a></li>
+                <li><a href="#" onclick="navigateTo('calculator'); return false;" role="menuitem">Calculator</a></li>
                 <li><a href="#" onclick="navigateTo('glossary'); return false;" role="menuitem">Glossary</a></li>
                 <li><a href="#" onclick="navigateTo('about'); return false;" role="menuitem">About</a></li>
                 <li><a href="#" onclick="navigateTo('contact'); return false;" role="menuitem">Contact</a></li>
@@ -2233,6 +2277,188 @@
         </section>
     </main>
 
+    <main id="calculator" class="page">
+        <section class="dashboard-section">
+            <div class="container">
+                <div class="dashboard-header">
+                    <div>
+                        <h2>🔮 Predictive Calculator</h2>
+                        <p style="color: var(--text-secondary);">Reverse-engineer queueing parameters from observed performance!</p>
+                    </div>
+                </div>
+
+                <div class="analogy-box">
+                    <h4>🔍 Work Backwards Like a Detective...</h4>
+                    <p>Sometimes you know the result but not the cause! If customers wait 5 minutes on average, how many are arriving? If you have 10 servers, what service speed do you need? This calculator uses numerical methods to solve these "reverse" problems!</p>
+                </div>
+
+                <div class="card" style="margin-bottom: 2rem;">
+                    <h3 style="margin-bottom: 1rem;">🔄 Choose What to Estimate</h3>
+                    <div style="display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.5rem;">
+                        <button class="btn calc-tab active" onclick="switchCalcTab('arrival')" id="tab-arrival">
+                            👥 Estimate Arrival Rate
+                        </button>
+                        <button class="btn calc-tab" onclick="switchCalcTab('service')" id="tab-service">
+                            ⚡ Estimate Service Rate
+                        </button>
+                        <button class="btn calc-tab" onclick="switchCalcTab('servers')" id="tab-servers">
+                            🖥️ Estimate Servers Needed
+                        </button>
+                    </div>
+
+                    <div id="calc-arrival" class="calc-panel">
+                        <div class="info-box" style="margin-bottom: 1.5rem;">
+                            <h4>What You Know:</h4>
+                            <p>You've observed the average wait time, you know how many servers you have and their service rate. Find out how many customers must be arriving!</p>
+                        </div>
+                        <div class="scenario-sliders">
+                            <div class="slider-group">
+                                <div class="slider-header">
+                                    <label>⏱️ Observed Wait Time (minutes)</label>
+                                    <input type="number" class="slider-input" id="arrWaitInput" value="3" min="0.1" step="0.1">
+                                </div>
+                                <input type="range" id="arrWait" min="0.5" max="30" value="3" step="0.1"
+                                       oninput="document.getElementById('arrWaitInput').value = this.value">
+                                <div class="slider-hint">Average time customers spend waiting in line</div>
+                            </div>
+                            <div class="slider-group">
+                                <div class="slider-header">
+                                    <label>🖥️ Number of Servers</label>
+                                    <input type="number" class="slider-input" id="arrServersInput" value="5" min="1">
+                                </div>
+                                <input type="range" id="arrServers" min="1" max="30" value="5"
+                                       oninput="document.getElementById('arrServersInput').value = this.value">
+                                <div class="slider-hint">How many service stations are open</div>
+                            </div>
+                            <div class="slider-group">
+                                <div class="slider-header">
+                                    <label>⚡ Service Rate (per server/hour)</label>
+                                    <input type="number" class="slider-input" id="arrServiceInput" value="20" min="1">
+                                </div>
+                                <input type="range" id="arrService" min="5" max="60" value="20"
+                                       oninput="document.getElementById('arrServiceInput').value = this.value">
+                                <div class="slider-hint">Customers each server can handle per hour</div>
+                            </div>
+                        </div>
+                        <button class="btn btn-primary" style="width: 100%; margin-top: 1rem;" onclick="estimateArrivalRate()">
+                            🧮 Calculate Arrival Rate
+                        </button>
+                    </div>
+
+                    <div id="calc-service" class="calc-panel" style="display: none;">
+                        <div class="info-box" style="margin-bottom: 1.5rem;">
+                            <h4>What You Know:</h4>
+                            <p>You've observed the wait time, you know the arrival rate and server count. Find out what service rate you need!</p>
+                        </div>
+                        <div class="scenario-sliders">
+                            <div class="slider-group">
+                                <div class="slider-header">
+                                    <label>⏱️ Target Wait Time (minutes)</label>
+                                    <input type="number" class="slider-input" id="svcWaitInput" value="3" min="0.1" step="0.1">
+                                </div>
+                                <input type="range" id="svcWait" min="0.5" max="30" value="3" step="0.1"
+                                       oninput="document.getElementById('svcWaitInput').value = this.value">
+                                <div class="slider-hint">Average wait time you're observing or targeting</div>
+                            </div>
+                            <div class="slider-group">
+                                <div class="slider-header">
+                                    <label>🖥️ Number of Servers</label>
+                                    <input type="number" class="slider-input" id="svcServersInput" value="5" min="1">
+                                </div>
+                                <input type="range" id="svcServers" min="1" max="30" value="5"
+                                       oninput="document.getElementById('svcServersInput').value = this.value">
+                                <div class="slider-hint">How many service stations are open</div>
+                            </div>
+                            <div class="slider-group">
+                                <div class="slider-header">
+                                    <label>👥 Arrival Rate (per hour)</label>
+                                    <input type="number" class="slider-input" id="svcArrivalsInput" value="80" min="1">
+                                </div>
+                                <input type="range" id="svcArrivals" min="10" max="500" value="80"
+                                       oninput="document.getElementById('svcArrivalsInput').value = this.value">
+                                <div class="slider-hint">Known or estimated customer arrivals per hour</div>
+                            </div>
+                        </div>
+                        <button class="btn btn-primary" style="width: 100%; margin-top: 1rem;" onclick="estimateServiceRate()">
+                            🧮 Calculate Service Rate
+                        </button>
+                    </div>
+
+                    <div id="calc-servers" class="calc-panel" style="display: none;">
+                        <div class="info-box" style="margin-bottom: 1.5rem;">
+                            <h4>What You Know:</h4>
+                            <p>You have a target wait time in mind, and you know your arrival and service rates. Find out how many servers you need!</p>
+                        </div>
+                        <div class="scenario-sliders">
+                            <div class="slider-group">
+                                <div class="slider-header">
+                                    <label>⏱️ Target Wait Time (minutes)</label>
+                                    <input type="number" class="slider-input" id="srvWaitInput" value="3" min="0.1" step="0.1">
+                                </div>
+                                <input type="range" id="srvWait" min="0.5" max="30" value="3" step="0.1"
+                                       oninput="document.getElementById('srvWaitInput').value = this.value">
+                                <div class="slider-hint">Maximum acceptable wait time</div>
+                            </div>
+                            <div class="slider-group">
+                                <div class="slider-header">
+                                    <label>👥 Arrival Rate (per hour)</label>
+                                    <input type="number" class="slider-input" id="srvArrivalsInput" value="100" min="1">
+                                </div>
+                                <input type="range" id="srvArrivals" min="10" max="500" value="100"
+                                       oninput="document.getElementById('srvArrivalsInput').value = this.value">
+                                <div class="slider-hint">Customer arrivals per hour</div>
+                            </div>
+                            <div class="slider-group">
+                                <div class="slider-header">
+                                    <label>⚡ Service Rate (per server/hour)</label>
+                                    <input type="number" class="slider-input" id="srvServiceInput" value="20" min="1">
+                                </div>
+                                <input type="range" id="srvService" min="5" max="60" value="20"
+                                       oninput="document.getElementById('srvServiceInput').value = this.value">
+                                <div class="slider-hint">Customers each server can handle per hour</div>
+                            </div>
+                        </div>
+                        <button class="btn btn-primary" style="width: 100%; margin-top: 1rem;" onclick="estimateServersNeeded()">
+                            🧮 Calculate Servers Needed
+                        </button>
+                    </div>
+                </div>
+
+                <div id="calcResults" class="card" style="display: none;">
+                    <h3 style="margin-bottom: 1rem;">📊 Calculation Results</h3>
+                    <div style="text-align: center; padding: 2rem; background: linear-gradient(135deg, var(--primary) 0%, #818cf8 100%); border-radius: 12px; margin-bottom: 1.5rem;">
+                        <p style="color: rgba(255,255,255,0.8); margin-bottom: 0.5rem;" id="calcResultLabel">Estimated Value</p>
+                        <div id="calcResultValue" style="font-size: 3rem; font-weight: bold; color: white;">--</div>
+                        <p style="color: rgba(255,255,255,0.8); margin-top: 0.5rem;" id="calcResultUnit"></p>
+                    </div>
+                    <div class="metrics-grid" style="grid-template-columns: repeat(3, 1fr);">
+                        <div class="metric-card">
+                            <div class="metric-label">Utilization</div>
+                            <div class="metric-value" id="calcUtilization">--%</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-label">Actual Wait Time</div>
+                            <div class="metric-value" id="calcWaitTime">-- min</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-label">Avg Queue Length</div>
+                            <div class="metric-value" id="calcQueueLen">--</div>
+                        </div>
+                    </div>
+                    <div class="info-box" style="margin-top: 1.5rem;">
+                        <h4>🔬 How It Works</h4>
+                        <p id="calcMethodExplanation">This calculation uses numerical root-finding (Brent's method) to solve the implicit M/M/c equations for the unknown parameter.</p>
+                    </div>
+                </div>
+
+                <div class="info-box" style="margin-top: 2rem;">
+                    <h4>📚 The Math Behind It</h4>
+                    <p>Standard queueing theory gives us formulas like <strong>Wq = f(λ, μ, c)</strong> where wait time depends on arrival rate, service rate, and servers. These equations are implicit and can't be solved algebraically for the inputs. We use <strong>Brent's numerical method</strong> to find the root: given a target Wq, iterate until f(x) - Wq = 0!</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
     <main id="contact" class="page">
         <section class="section">
             <div class="container">
@@ -2789,6 +3015,114 @@
                 alert('Error: ' + error.message);
                 console.error('Cost analysis error:', error);
             }
+        }
+
+        function switchCalcTab(tab) {
+            document.querySelectorAll('.calc-tab').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.calc-panel').forEach(panel => panel.style.display = 'none');
+            
+            document.getElementById('tab-' + tab).classList.add('active');
+            document.getElementById('calc-' + tab).style.display = 'block';
+            document.getElementById('calcResults').style.display = 'none';
+        }
+
+        async function estimateArrivalRate() {
+            const waitTime = parseFloat(document.getElementById('arrWaitInput').value) || 3;
+            const numServers = parseInt(document.getElementById('arrServersInput').value) || 5;
+            const serviceRate = parseFloat(document.getElementById('arrServiceInput').value) || 20;
+
+            try {
+                const response = await fetch('/api/estimate-arrival-rate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        target_wait_time: waitTime,
+                        num_servers: numServers,
+                        service_rate: serviceRate
+                    })
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.detail || 'Calculation failed');
+                }
+
+                const data = await response.json();
+                displayCalcResult('Estimated Arrival Rate', data.estimated_arrival_rate, 'customers per hour', data);
+            } catch (error) {
+                alert('Error: ' + error.message);
+                console.error('Estimation error:', error);
+            }
+        }
+
+        async function estimateServiceRate() {
+            const waitTime = parseFloat(document.getElementById('svcWaitInput').value) || 3;
+            const numServers = parseInt(document.getElementById('svcServersInput').value) || 5;
+            const arrivalRate = parseFloat(document.getElementById('svcArrivalsInput').value) || 80;
+
+            try {
+                const response = await fetch('/api/estimate-service-rate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        target_wait_time: waitTime,
+                        num_servers: numServers,
+                        arrival_rate: arrivalRate
+                    })
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.detail || 'Calculation failed');
+                }
+
+                const data = await response.json();
+                displayCalcResult('Estimated Service Rate', data.estimated_service_rate, 'customers/server/hour (' + data.estimated_service_time.toFixed(1) + ' min each)', data);
+            } catch (error) {
+                alert('Error: ' + error.message);
+                console.error('Estimation error:', error);
+            }
+        }
+
+        async function estimateServersNeeded() {
+            const waitTime = parseFloat(document.getElementById('srvWaitInput').value) || 3;
+            const arrivalRate = parseFloat(document.getElementById('srvArrivalsInput').value) || 100;
+            const serviceRate = parseFloat(document.getElementById('srvServiceInput').value) || 20;
+
+            try {
+                const response = await fetch('/api/estimate-servers', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        target_wait_time: waitTime,
+                        arrival_rate: arrivalRate,
+                        service_rate: serviceRate
+                    })
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.detail || 'Calculation failed');
+                }
+
+                const data = await response.json();
+                displayCalcResult('Servers Needed', data.estimated_servers, 'servers', data);
+            } catch (error) {
+                alert('Error: ' + error.message);
+                console.error('Estimation error:', error);
+            }
+        }
+
+        function displayCalcResult(label, value, unit, data) {
+            document.getElementById('calcResultLabel').textContent = label;
+            document.getElementById('calcResultValue').textContent = value;
+            document.getElementById('calcResultUnit').textContent = unit;
+            document.getElementById('calcUtilization').textContent = data.utilization.toFixed(1) + '%';
+            document.getElementById('calcWaitTime').textContent = data.actual_wait_time.toFixed(2) + ' min';
+            document.getElementById('calcQueueLen').textContent = data.avg_queue_length.toFixed(2);
+            document.getElementById('calcMethodExplanation').textContent = 
+                'Method: ' + data.method + '. The system is ' + (data.is_stable ? 'stable' : 'unstable') + '.';
+            document.getElementById('calcResults').style.display = 'block';
         }
 
         async function findOptimalServers() {

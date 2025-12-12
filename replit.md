@@ -7,7 +7,6 @@ An immersive educational website (ages 10+) for dining hall queue management, fe
 ```
 /
 ├── main.py                         # FastAPI server entry point (port 5000)
-├── app.py                          # Legacy Flask application
 ├── src/
 │   ├── __init__.py                 # Package exports
 │   ├── queue_simulator.py          # Discrete event simulation engine
@@ -16,9 +15,11 @@ An immersive educational website (ages 10+) for dining hall queue management, fe
 │   ├── mm_s_analysis.py            # M/M/s queueing theory analysis & staffing optimization
 │   ├── scenario_comparison.py      # Baseline vs improved scenario comparison
 │   ├── arima_lstm_models.py        # ARIMA and LSTM forecasting models
+│   ├── cost_optimization.py        # Cost analysis and optimal staffing
+│   ├── predictive_calculator.py    # Reverse queueing theory solver (scipy.optimize)
 │   └── dashboard_api.py            # FastAPI REST API endpoints
 ├── templates/
-│   └── dashboard.html              # Single-page educational website (8 pages via SPA routing)
+│   └── dashboard.html              # Single-page educational website (10 pages via SPA routing)
 └── replit.md                       # Project documentation
 ```
 
@@ -68,7 +69,7 @@ An immersive educational website (ages 10+) for dining hall queue management, fe
 - Baseline vs Improved comparison cards with dynamic styling
 - Visual improvement metrics with emoji feedback
 
-### 6. Cost Optimizer (NEW)
+### 6. Cost Optimizer
 - Cost calculator: Enter arrivals, service rate, servers, and costs
 - Calculates server cost, waiting cost, and total cost per hour
 - Find Optimal Staffing: Algorithm finds cost-minimizing number of servers
@@ -76,20 +77,30 @@ An immersive educational website (ages 10+) for dining hall queue management, fe
 - Based on OR Textbook Section 9.7 cost optimization formulas
 - Formula: Total Cost = (Cost per Server x Servers) + (Cost per Wait x Avg Customers in System)
 
-### 7. Glossary
+### 7. Predictive Calculator (NEW)
+- Reverse-engineering queueing theory: solve for unknown parameters
+- Three calculation modes via tabs:
+  - Estimate Arrival Rate: Given wait time, servers, and service rate
+  - Estimate Service Rate: Given wait time, servers, and arrival rate
+  - Estimate Servers Needed: Given target wait time, arrival rate, and service rate
+- Uses scipy.optimize (Brent's method) for numerical root-finding
+- Displays utilization, actual wait time, and queue length
+- Educational explanations of the reverse-engineering methodology
+
+### 8. Glossary
 - 14 key terms with icons, analogies, and simple definitions
 - "Did You Know?" trivia for each term
 - Extended explanations for simulation concepts with real-world examples
 - Terms: Queue, Arrival Rate, Service Rate, Utilization, Wait Time, System Time, Queue Length, M/M/s Model, Throughput, Little's Law, Erlang C, Simulation, Simulation Time, Number of Runs
 
-### 7. About
+### 9. About
 - Sanjeev's story (developer who created the project)
 - Problem statement and solution
 - Educational project note (synthetic/simulated data disclaimer)
 - Project timeline (August - December 2025, Operations Research course)
 - Developer bio: Sanjeev Raila, IE Junior @ Mercer University, Lean Six Sigma Green Belt, IISE Chapter President
 
-### 8. Contact
+### 10. Contact
 - Name, email, subject, message form
 - Contact information cards
 
@@ -105,6 +116,9 @@ An immersive educational website (ages 10+) for dining hall queue management, fe
 - `POST /api/cost-analysis` - Calculate total cost for given configuration
 - `POST /api/optimal-servers` - Find cost-minimizing number of servers
 - `POST /api/sensitivity` - Sensitivity analysis for arrival rate variations
+- `POST /api/estimate-arrival-rate` - Reverse-solve for arrival rate from wait time
+- `POST /api/estimate-service-rate` - Reverse-solve for service rate from wait time
+- `POST /api/estimate-servers` - Find servers needed for target wait time
 - `GET /api/health` - Health check
 
 ## Key Formulas (Verified)

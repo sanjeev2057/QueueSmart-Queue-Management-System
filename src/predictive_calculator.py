@@ -172,7 +172,7 @@ def estimate_service_rate(
     if arrival_rate <= 0:
         raise ValueError("Arrival rate must be positive")
     
-    min_stable_rate = lam / (c * 0.9999)
+    min_stable_rate = (lam / c) * 1.0001
     
     def objective(mu):
         wq = calculate_wait_time(lam, mu, c)
