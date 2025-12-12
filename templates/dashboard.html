@@ -191,10 +191,73 @@
             border-bottom: 1px solid var(--border);
         }
         th { background: var(--surface-light); font-weight: 600; }
+        .history-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+        }
+        .history-table th, .history-table td {
+            padding: 0.6rem 0.5rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+        .history-table th {
+            background: var(--surface-light);
+            font-weight: 600;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            color: var(--text-muted);
+        }
+        .history-table tr:hover { background: var(--surface-light); }
+        .status-badge {
+            display: inline-block;
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+        .status-optimal { background: rgba(34, 197, 94, 0.2); color: var(--success); }
+        .status-warning { background: rgba(245, 158, 11, 0.2); color: var(--warning); }
+        .status-overload { background: rgba(239, 68, 68, 0.2); color: var(--error); }
+        .status-underused { background: rgba(99, 102, 241, 0.2); color: var(--primary); }
+        .change-indicator {
+            font-size: 0.75rem;
+            margin-left: 0.25rem;
+        }
+        .change-positive { color: var(--success); }
+        .change-negative { color: var(--error); }
+        .comparison-banner {
+            background: var(--background);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 1rem;
+            margin-top: 1rem;
+        }
+        .comparison-banner h4 {
+            font-size: 0.9rem;
+            margin-bottom: 0.5rem;
+            color: var(--text-muted);
+        }
+        .comparison-items {
+            display: flex;
+            gap: 1.5rem;
+            flex-wrap: wrap;
+        }
+        .comparison-item-inline {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .empty-history {
+            text-align: center;
+            color: var(--text-muted);
+            padding: 2rem;
+        }
         @media (max-width: 768px) {
             .container { padding: 1rem; }
             header h1 { font-size: 1.5rem; }
             .metrics-grid { grid-template-columns: repeat(2, 1fr); }
+            .history-table { font-size: 0.75rem; }
         }
     </style>
 </head>
@@ -255,6 +318,14 @@
                     <button type="submit" class="btn btn-primary">Run Simulation</button>
                 </form>
                 <div id="sim-results" class="results-section" style="display: none;"></div>
+                <div id="sim-comparison" class="results-section" style="display: none;"></div>
+            </div>
+            <div class="card" id="sim-history-card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                    <h2>Simulation History</h2>
+                    <button class="btn btn-secondary" id="clear-history-btn" style="padding: 0.5rem 1rem; font-size: 0.8rem;">Clear History</button>
+                </div>
+                <div id="sim-history-table"></div>
             </div>
         </div>
 
@@ -357,11 +428,158 @@
     </div>
 
     <script>
+        const SIM_HISTORY_KEY = 'simHistory';
+        const MAX_HISTORY = 10;
+
         document.addEventListener('DOMContentLoaded', () => {
             initTabs();
             loadDataSummary();
             initForms();
+            renderSimHistory();
+            initHistoryControls();
         });
+
+        function getSimHistory() {
+            try {
+                return JSON.parse(localStorage.getItem(SIM_HISTORY_KEY)) || [];
+            } catch { return []; }
+        }
+
+        function saveSimHistory(history) {
+            localStorage.setItem(SIM_HISTORY_KEY, JSON.stringify(history.slice(0, MAX_HISTORY)));
+        }
+
+        function generateDescription(utilization, avgWait, throughput) {
+            const util = utilization * 100;
+            if (util > 95) return { text: 'System overloaded', class: 'status-overload' };
+            if (util > 85) return { text: 'High utilization', class: 'status-warning' };
+            if (util < 40) return { text: 'Underutilized', class: 'status-underused' };
+            if (avgWait < 0.5 && util >= 40 && util <= 85) return { text: 'Optimal performance', class: 'status-optimal' };
+            if (avgWait < 1) return { text: 'Good performance', class: 'status-optimal' };
+            return { text: 'Balanced load', class: 'status-optimal' };
+        }
+
+        function formatChange(current, previous, inverse = false) {
+            if (previous === null || previous === undefined) return '';
+            const change = ((current - previous) / previous) * 100;
+            if (Math.abs(change) < 0.1) return '';
+            const isPositive = inverse ? change < 0 : change > 0;
+            const arrow = change > 0 ? '↑' : '↓';
+            const cls = isPositive ? 'change-positive' : 'change-negative';
+            return `<span class="change-indicator ${cls}">${arrow}${Math.abs(change).toFixed(1)}%</span>`;
+        }
+
+        function addToSimHistory(params, results) {
+            const history = getSimHistory();
+            const entry = {
+                id: Date.now(),
+                timestamp: new Date().toISOString(),
+                params: {
+                    arrival_rate: params.arrival_rate,
+                    service_rate: params.service_rate,
+                    servers: params.num_servers,
+                    sim_time: params.simulation_time,
+                    runs: params.num_runs
+                },
+                results: {
+                    avg_wait: results.avg_wait_time,
+                    utilization: results.avg_utilization,
+                    throughput: results.avg_throughput,
+                    system_time: results.avg_system_time
+                }
+            };
+            const desc = generateDescription(entry.results.utilization, entry.results.avg_wait, entry.results.throughput);
+            entry.description = desc.text;
+            entry.statusClass = desc.class;
+            history.unshift(entry);
+            saveSimHistory(history);
+            return history.length > 1 ? history[1] : null;
+        }
+
+        function renderSimHistory() {
+            const history = getSimHistory();
+            const container = document.getElementById('sim-history-table');
+            
+            if (history.length === 0) {
+                container.innerHTML = '<div class="empty-history">No simulation history yet. Run a simulation to start tracking.</div>';
+                return;
+            }
+
+            let html = `<table class="history-table">
+                <thead>
+                    <tr>
+                        <th>Time</th>
+                        <th>λ</th>
+                        <th>μ</th>
+                        <th>Servers</th>
+                        <th>Avg Wait</th>
+                        <th>Utilization</th>
+                        <th>Throughput</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>`;
+
+            history.forEach((entry, idx) => {
+                const date = new Date(entry.timestamp);
+                const timeStr = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                const dateStr = date.toLocaleDateString([], { month: 'short', day: 'numeric' });
+                
+                html += `<tr>
+                    <td>${dateStr} ${timeStr}</td>
+                    <td>${entry.params.arrival_rate}</td>
+                    <td>${entry.params.service_rate}</td>
+                    <td>${entry.params.servers}</td>
+                    <td>${entry.results.avg_wait.toFixed(3)}</td>
+                    <td>${(entry.results.utilization * 100).toFixed(1)}%</td>
+                    <td>${entry.results.throughput.toFixed(2)}</td>
+                    <td><span class="status-badge ${entry.statusClass}">${entry.description}</span></td>
+                </tr>`;
+            });
+
+            html += '</tbody></table>';
+            container.innerHTML = html;
+        }
+
+        function displayComparison(current, previous) {
+            const el = document.getElementById('sim-comparison');
+            if (!previous) {
+                el.style.display = 'none';
+                return;
+            }
+            el.style.display = 'block';
+            el.innerHTML = `
+                <div class="comparison-banner">
+                    <h4>Change from Previous Run</h4>
+                    <div class="comparison-items">
+                        <div class="comparison-item-inline">
+                            <span>Wait Time:</span>
+                            <strong>${current.avg_wait_time.toFixed(3)}</strong>
+                            ${formatChange(current.avg_wait_time, previous.results.avg_wait, true)}
+                        </div>
+                        <div class="comparison-item-inline">
+                            <span>Utilization:</span>
+                            <strong>${(current.avg_utilization * 100).toFixed(1)}%</strong>
+                            ${formatChange(current.avg_utilization, previous.results.utilization, false)}
+                        </div>
+                        <div class="comparison-item-inline">
+                            <span>Throughput:</span>
+                            <strong>${current.avg_throughput.toFixed(2)}</strong>
+                            ${formatChange(current.avg_throughput, previous.results.throughput, false)}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function initHistoryControls() {
+            document.getElementById('clear-history-btn').addEventListener('click', () => {
+                if (confirm('Clear all simulation history?')) {
+                    localStorage.removeItem(SIM_HISTORY_KEY);
+                    renderSimHistory();
+                }
+            });
+        }
 
         function initTabs() {
             document.querySelectorAll('.tab-btn').forEach(btn => {
@@ -443,21 +661,27 @@
                 btn.innerHTML = '<span class="loading"></span>Running...';
                 btn.disabled = true;
                 
+                const params = {
+                    arrival_rate: parseFloat(document.getElementById('sim-arrival').value),
+                    service_rate: parseFloat(document.getElementById('sim-service').value),
+                    num_servers: parseInt(document.getElementById('sim-servers').value),
+                    simulation_time: parseFloat(document.getElementById('sim-time').value),
+                    num_runs: parseInt(document.getElementById('sim-runs').value)
+                };
+                
                 try {
                     const res = await fetch('/api/simulate', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                            arrival_rate: parseFloat(document.getElementById('sim-arrival').value),
-                            service_rate: parseFloat(document.getElementById('sim-service').value),
-                            num_servers: parseInt(document.getElementById('sim-servers').value),
-                            simulation_time: parseFloat(document.getElementById('sim-time').value),
-                            num_runs: parseInt(document.getElementById('sim-runs').value)
-                        })
+                        body: JSON.stringify(params)
                     });
                     const data = await res.json();
                     if (!res.ok) throw new Error(data.detail);
+                    
+                    const previousRun = addToSimHistory(params, data);
                     displaySimResults(data);
+                    displayComparison(data, previousRun);
+                    renderSimHistory();
                 } catch (err) {
                     document.getElementById('sim-results').innerHTML = 
                         `<div class="error-message">${err.message}</div>`;
