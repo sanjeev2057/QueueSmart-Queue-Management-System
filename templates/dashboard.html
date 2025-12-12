@@ -668,6 +668,133 @@
             box-shadow: 0 0 0 3px var(--accent-glow);
         }
 
+        .scenario-sliders {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .slider-group {
+            background: var(--bg-secondary);
+            padding: 1.25rem;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+        }
+
+        .slider-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.75rem;
+        }
+
+        .slider-header label {
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+
+        .slider-value {
+            background: var(--accent-glow);
+            color: var(--accent-primary);
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .slider-group input[type="range"] {
+            width: 100%;
+            height: 8px;
+            background: var(--bg-tertiary);
+            border-radius: 4px;
+            outline: none;
+            -webkit-appearance: none;
+            margin: 0.5rem 0;
+        }
+
+        .slider-group input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            background: var(--accent-primary);
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(99, 102, 241, 0.4);
+        }
+
+        .slider-hint {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            margin-top: 0.5rem;
+        }
+
+        .scenario-preview {
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            padding: 1rem;
+            border: 1px solid var(--border);
+        }
+
+        .preview-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1.5rem;
+            justify-content: center;
+        }
+
+        .preview-item {
+            text-align: center;
+        }
+
+        .preview-label {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            display: block;
+            margin-bottom: 0.25rem;
+        }
+
+        .preview-value {
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+
+        .util-excellent { color: #22c55e; }
+        .util-busy { color: #eab308; }
+        .util-very-busy { color: #f97316; }
+        .util-critical { color: #ef4444; }
+        .util-unstable { color: #dc2626; font-weight: bold; }
+
+        .smart-error {
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.1), rgba(249, 115, 22, 0.1));
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-top: 1rem;
+        }
+
+        .smart-error h4 {
+            color: #ef4444;
+            margin-bottom: 0.75rem;
+        }
+
+        .smart-error p {
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+        }
+
+        .smart-error .solution {
+            color: #22c55e;
+            font-weight: 500;
+        }
+
+        .smart-error .tip {
+            background: rgba(99, 102, 241, 0.1);
+            padding: 0.75rem;
+            border-radius: 8px;
+            margin-top: 0.75rem;
+            font-size: 0.9rem;
+        }
+
         .slider-container {
             margin-bottom: 1.5rem;
         }
@@ -1510,26 +1637,68 @@
                 </div>
 
                 <div class="card" style="margin-bottom: 2rem;">
-                    <h3 style="margin-bottom: 1.5rem;">🎛️ Try Your Own Scenario</h3>
-                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem;">
-                        <div class="input-group">
-                            <label>Arrivals per Hour</label>
-                            <input type="number" id="scenarioArrivals" value="50" min="10" max="500">
+                    <h3 style="margin-bottom: 1.5rem;">🎛️ Configure Your Scenario</h3>
+                    
+                    <div class="scenario-sliders">
+                        <div class="slider-group">
+                            <div class="slider-header">
+                                <label>👥 Arrivals per Hour</label>
+                                <span class="slider-value" id="scenarioArrivalsValue">90</span>
+                            </div>
+                            <input type="range" id="scenarioArrivals" min="10" max="300" value="90" 
+                                   oninput="updateScenarioSlider('scenarioArrivals', 'scenarioArrivalsValue'); updateScenarioPreview()">
+                            <div class="slider-hint">How many customers arrive during rush hour</div>
                         </div>
-                        <div class="input-group">
-                            <label>Service Time (min)</label>
-                            <input type="number" id="scenarioService" value="2" min="0.5" max="10" step="0.5">
+
+                        <div class="slider-group">
+                            <div class="slider-header">
+                                <label>⏱️ Service Time (min)</label>
+                                <span class="slider-value" id="scenarioServiceValue">2</span>
+                            </div>
+                            <input type="range" id="scenarioService" min="0.5" max="10" value="2" step="0.5"
+                                   oninput="updateScenarioSlider('scenarioService', 'scenarioServiceValue'); updateScenarioPreview()">
+                            <div class="slider-hint">Average minutes to serve one customer</div>
                         </div>
-                        <div class="input-group">
-                            <label>Baseline Servers</label>
-                            <input type="number" id="scenarioBaseline" value="3" min="1" max="20">
+
+                        <div class="slider-group">
+                            <div class="slider-header">
+                                <label>🧑‍💼 Baseline Servers</label>
+                                <span class="slider-value" id="scenarioBaselineValue">3</span>
+                            </div>
+                            <input type="range" id="scenarioBaseline" min="1" max="15" value="3"
+                                   oninput="updateScenarioSlider('scenarioBaseline', 'scenarioBaselineValue'); updateScenarioPreview()">
+                            <div class="slider-hint">Current number of checkout stations</div>
                         </div>
-                        <div class="input-group">
-                            <label>Improved Servers</label>
-                            <input type="number" id="scenarioImproved" value="5" min="1" max="20">
+
+                        <div class="slider-group">
+                            <div class="slider-header">
+                                <label>🚀 Improved Servers</label>
+                                <span class="slider-value" id="scenarioImprovedValue">5</span>
+                            </div>
+                            <input type="range" id="scenarioImproved" min="1" max="20" value="5"
+                                   oninput="updateScenarioSlider('scenarioImproved', 'scenarioImprovedValue'); updateScenarioPreview()">
+                            <div class="slider-hint">Proposed new number of stations</div>
                         </div>
                     </div>
-                    <button class="btn btn-primary" style="margin-top: 1rem;" onclick="runScenario()">
+
+                    <div id="scenarioPreview" class="scenario-preview" style="margin-top: 1.5rem;">
+                        <div class="preview-row">
+                            <div class="preview-item">
+                                <span class="preview-label">Baseline Utilization:</span>
+                                <span id="previewBaselineUtil" class="preview-value">--</span>
+                            </div>
+                            <div class="preview-item">
+                                <span class="preview-label">Improved Utilization:</span>
+                                <span id="previewImprovedUtil" class="preview-value">--</span>
+                            </div>
+                            <div class="preview-item">
+                                <span class="preview-label">Min Servers Needed:</span>
+                                <span id="previewMinServers" class="preview-value">--</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button class="btn btn-primary" style="margin-top: 1.5rem; width: 100%;" onclick="runScenario()">
                         ⚖️ Compare Scenarios
                     </button>
                 </div>
@@ -2128,17 +2297,59 @@
             }
         }
 
-        function formatMetric(value, suffix = '') {
-            if (value === null || value === undefined) return 'N/A';
-            if (!isFinite(value)) return '∞ (Unstable)';
-            return value + suffix;
+        function updateScenarioSlider(sliderId, valueId) {
+            const slider = document.getElementById(sliderId);
+            const valueSpan = document.getElementById(valueId);
+            valueSpan.textContent = slider.value;
         }
 
-        function formatUtilization(pct, isStable) {
-            if (pct >= 100) {
-                return `<span style="color: #ef4444; font-weight: bold;">Unstable (${pct}%)</span>`;
+        function getUtilizationStatus(utilPct) {
+            if (utilPct > 100) return { class: 'util-unstable', text: `🚫 UNSTABLE (${utilPct.toFixed(0)}%)`, emoji: '🚫' };
+            if (utilPct >= 95) return { class: 'util-critical', text: `🔴 Critical (${utilPct.toFixed(0)}%)`, emoji: '🔴' };
+            if (utilPct >= 85) return { class: 'util-very-busy', text: `⚠️ Very Busy (${utilPct.toFixed(0)}%)`, emoji: '⚠️' };
+            if (utilPct >= 70) return { class: 'util-busy', text: `⚠ Busy (${utilPct.toFixed(0)}%)`, emoji: '⚠' };
+            return { class: 'util-excellent', text: `✓ Excellent (${utilPct.toFixed(0)}%)`, emoji: '✓' };
+        }
+
+        function updateScenarioPreview() {
+            const arrivals = parseFloat(document.getElementById('scenarioArrivals').value);
+            const service = parseFloat(document.getElementById('scenarioService').value);
+            const baseline = parseInt(document.getElementById('scenarioBaseline').value);
+            const improved = parseInt(document.getElementById('scenarioImproved').value);
+
+            const serviceRatePerServer = 60 / service;
+            const baselineCapacity = baseline * serviceRatePerServer;
+            const improvedCapacity = improved * serviceRatePerServer;
+
+            const baselineUtil = (arrivals / baselineCapacity) * 100;
+            const improvedUtil = (arrivals / improvedCapacity) * 100;
+            const minServers = Math.ceil(arrivals / serviceRatePerServer) + 1;
+
+            const baselineStatus = getUtilizationStatus(baselineUtil);
+            const improvedStatus = getUtilizationStatus(improvedUtil);
+
+            document.getElementById('previewBaselineUtil').innerHTML = 
+                `<span class="${baselineStatus.class}">${baselineStatus.text}</span>`;
+            document.getElementById('previewImprovedUtil').innerHTML = 
+                `<span class="${improvedStatus.class}">${improvedStatus.text}</span>`;
+            document.getElementById('previewMinServers').innerHTML = 
+                `<span style="color: var(--accent-primary);">${minServers} servers</span>`;
+        }
+
+        function generateSmartErrorMessage(arrivals, service, servers, utilPct, minServersNeeded) {
+            const capacity = servers * (60 / service);
+            
+            if (utilPct > 100) {
+                return `
+                    <div class="smart-error">
+                        <h4>⚠️ System Overloaded!</h4>
+                        <p><strong>Problem:</strong> ${arrivals} customers/hr arriving but only ${capacity.toFixed(0)}/hr capacity with ${servers} servers</p>
+                        <p class="solution"><strong>Solution:</strong> Add at least ${minServersNeeded - servers} more servers (need minimum ${minServersNeeded} total)</p>
+                        <div class="tip">💡 <strong>Tip:</strong> Try moving the slider to ${minServersNeeded}+ servers to make this scenario stable!</div>
+                    </div>
+                `;
             }
-            return pct + '%';
+            return '';
         }
 
         async function runScenario() {
@@ -2168,38 +2379,76 @@
 
                 document.getElementById('baselineServers').textContent = baseline;
                 
+                const baselineUtilStatus = getUtilizationStatus(baselineSim.utilization_pct);
+                const improvedUtilStatus = getUtilizationStatus(improvedSim.utilization_pct);
+                
                 if (baselineSim.is_stable === false || baselineSim.avg_wait_minutes === null) {
-                    document.getElementById('baselineWait').innerHTML = '<span style="color: #ef4444;">∞ (Unstable)</span>';
-                    document.getElementById('baselineUtil').innerHTML = `<span style="color: #ef4444; font-weight: bold;">Unstable (${baselineSim.utilization_pct}%)</span>`;
+                    document.getElementById('baselineWait').innerHTML = '<span class="util-unstable">∞ (Queue grows forever)</span>';
+                    document.getElementById('baselineUtil').innerHTML = `<span class="${baselineUtilStatus.class}">${baselineUtilStatus.text}</span>`;
                     document.getElementById('baselineThroughput').textContent = baselineSim.throughput_per_hour + '/hr (max capacity)';
                 } else {
                     document.getElementById('baselineWait').textContent = baselineSim.avg_wait_minutes + ' min';
-                    document.getElementById('baselineUtil').textContent = baselineSim.utilization_pct + '%';
+                    document.getElementById('baselineUtil').innerHTML = `<span class="${baselineUtilStatus.class}">${baselineUtilStatus.text}</span>`;
                     document.getElementById('baselineThroughput').textContent = baselineSim.throughput_per_hour + '/hr';
                 }
 
                 document.getElementById('improvedServers').textContent = improved;
                 
                 if (improvedSim.is_stable === false || improvedSim.avg_wait_minutes === null) {
-                    document.getElementById('improvedWait').innerHTML = '<span style="color: #ef4444;">∞ (Unstable)</span>';
-                    document.getElementById('improvedUtil').innerHTML = `<span style="color: #ef4444; font-weight: bold;">Unstable (${improvedSim.utilization_pct}%)</span>`;
+                    document.getElementById('improvedWait').innerHTML = '<span class="util-unstable">∞ (Queue grows forever)</span>';
+                    document.getElementById('improvedUtil').innerHTML = `<span class="${improvedUtilStatus.class}">${improvedUtilStatus.text}</span>`;
                     document.getElementById('improvedThroughput').textContent = improvedSim.throughput_per_hour + '/hr (max capacity)';
                 } else {
                     document.getElementById('improvedWait').textContent = improvedSim.avg_wait_minutes + ' min';
-                    document.getElementById('improvedUtil').textContent = improvedSim.utilization_pct + '%';
+                    document.getElementById('improvedUtil').innerHTML = `<span class="${improvedUtilStatus.class}">${improvedUtilStatus.text}</span>`;
                     document.getElementById('improvedThroughput').textContent = improvedSim.throughput_per_hour + '/hr';
                 }
 
                 document.getElementById('improvementBanner').style.display = 'block';
                 
+                const minServers = Math.max(baselineSim.min_servers_needed || 0, improvedSim.min_servers_needed || 0);
+                
                 if (data.improvement.has_unstable || baselineSim.is_stable === false || improvedSim.is_stable === false) {
-                    const minServers = Math.max(baselineSim.min_servers_needed || 0, improvedSim.min_servers_needed || 0);
-                    const warning = baselineSim.warning || improvedSim.warning || data.improvement.recommendation || `Need at least ${minServers} servers for stability.`;
-                    document.getElementById('improvementValue').innerHTML = '<span style="color: #f59e0b;">⚠️ Check Stability</span>';
-                    document.getElementById('improvementRec').innerHTML = `<span style="color: #ef4444;">${warning}</span>`;
+                    let errorHtml = '';
+                    
+                    if (baselineSim.is_stable === false && improvedSim.is_stable === false) {
+                        errorHtml = `
+                            <div class="smart-error">
+                                <h4>⚠️ Both Scenarios are Overloaded!</h4>
+                                <p><strong>Problem:</strong> ${arrivals} customers/hr but neither setup can handle the load</p>
+                                <p><strong>Baseline capacity:</strong> ${(baseline * 60 / service).toFixed(0)}/hr with ${baseline} servers</p>
+                                <p><strong>Improved capacity:</strong> ${(improved * 60 / service).toFixed(0)}/hr with ${improved} servers</p>
+                                <p class="solution"><strong>Solution:</strong> You need at least ${minServers} servers to handle ${arrivals} arrivals/hr</p>
+                                <div class="tip">💡 <strong>Tip:</strong> Move the 'Improved Servers' slider to ${minServers}+ to create a stable comparison!</div>
+                            </div>
+                        `;
+                    } else if (baselineSim.is_stable === false) {
+                        errorHtml = `
+                            <div class="smart-error">
+                                <h4>⚠️ Baseline is Overloaded!</h4>
+                                <p><strong>Problem:</strong> ${arrivals} customers/hr arriving but baseline only handles ${(baseline * 60 / service).toFixed(0)}/hr</p>
+                                <p class="solution"><strong>Good news:</strong> Your improved scenario with ${improved} servers IS stable!</p>
+                                <div class="tip">💡 This comparison shows how adding servers saves the day. The baseline would have infinite queues, but ${improved} servers keeps things running.</div>
+                            </div>
+                        `;
+                    } else if (improvedSim.is_stable === false) {
+                        errorHtml = `
+                            <div class="smart-error">
+                                <h4>⚠️ Improved Scenario Still Overloaded!</h4>
+                                <p><strong>Problem:</strong> Even with ${improved} servers, you can only handle ${(improved * 60 / service).toFixed(0)}/hr but have ${arrivals}/hr arriving</p>
+                                <p class="solution"><strong>Solution:</strong> Increase 'Improved Servers' to at least ${minServers}</p>
+                                <div class="tip">💡 <strong>Tip:</strong> The improved scenario should have MORE servers than the minimum needed (${minServers}) for stability!</div>
+                            </div>
+                        `;
+                    }
+                    
+                    document.getElementById('improvementValue').innerHTML = '<span style="color: #f59e0b;">⚠️ Stability Issue</span>';
+                    document.getElementById('improvementRec').innerHTML = errorHtml;
                 } else {
-                    document.getElementById('improvementValue').textContent = data.improvement.wait_reduction_pct + '%';
-                    document.getElementById('improvementRec').textContent = data.improvement.recommendation;
+                    const reductionEmoji = data.improvement.wait_reduction_pct > 50 ? '🎉' : 
+                                          data.improvement.wait_reduction_pct > 25 ? '👍' : '📊';
+                    document.getElementById('improvementValue').innerHTML = `<span style="color: #22c55e;">${reductionEmoji} ${data.improvement.wait_reduction_pct}% faster</span>`;
+                    document.getElementById('improvementRec').innerHTML = `<span style="color: var(--text-secondary);">${data.improvement.recommendation}</span>`;
                 }
 
             } catch (error) {
@@ -2218,6 +2467,7 @@
 
         document.addEventListener('DOMContentLoaded', () => {
             renderHistory();
+            updateScenarioPreview();
         });
     </script>
 </body>
