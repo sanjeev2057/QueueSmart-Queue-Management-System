@@ -1391,7 +1391,12 @@
 
                 <div class="history-section">
                     <div class="card">
-                        <h3 style="margin-bottom: 1rem;">📜 Simulation History</h3>
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                            <h3 style="margin: 0;">📜 Simulation History</h3>
+                            <button class="btn" style="padding: 0.5rem 1rem; font-size: 0.85rem;" onclick="clearHistory()">
+                                🗑️ Clear History
+                            </button>
+                        </div>
                         <div class="history-list" id="simHistory">
                             <p style="color: var(--text-secondary); text-align: center;">Your simulation results will appear here</p>
                         </div>
@@ -1966,21 +1971,38 @@
 
                 const data = await response.json();
 
-                document.getElementById('resWait').textContent = (data.avg_wait_time * 60).toFixed(1);
-                document.getElementById('resSystem').textContent = (data.avg_system_time * 60).toFixed(1);
-                document.getElementById('resUtil').textContent = (data.avg_utilization * 100).toFixed(1) + '%';
-                document.getElementById('resThroughput').textContent = (data.avg_throughput * 60).toFixed(0);
-                document.getElementById('simStatus').innerHTML = '✅ Simulation complete!';
+                const waitTime = data.avg_wait_time * 60;
+                const systemTime = data.avg_system_time * 60;
+                const utilization = data.avg_utilization * 100;
+                const throughput = data.avg_throughput * 60;
 
-                const historyItem = {
-                    timestamp: new Date().toLocaleTimeString(),
-                    params: `λ=${document.getElementById('arrivalRate').value}/hr, μ=${serviceTime}min, s=${numServers}`,
-                    result: `Wait: ${(data.avg_wait_time * 60).toFixed(1)}min, Util: ${(data.avg_utilization * 100).toFixed(0)}%`
-                };
-                simulationHistory.unshift(historyItem);
-                if (simulationHistory.length > 10) simulationHistory.pop();
-                localStorage.setItem('simHistory', JSON.stringify(simulationHistory));
-                renderHistory();
+                document.getElementById('resWait').textContent = waitTime.toFixed(1);
+                document.getElementById('resSystem').textContent = systemTime.toFixed(1);
+                document.getElementById('resUtil').textContent = utilization.toFixed(1) + '%';
+                document.getElementById('resThroughput').textContent = throughput.toFixed(0);
+                
+                const isStable = utilization < 100;
+                const isValid = isFinite(waitTime) && isFinite(utilization) && 
+                               waitTime >= 0 && utilization >= 0 &&
+                               !isNaN(waitTime) && !isNaN(utilization);
+
+                if (isStable && isValid) {
+                    document.getElementById('simStatus').innerHTML = '✅ Simulation complete!';
+                    
+                    const historyItem = {
+                        timestamp: new Date().toLocaleTimeString(),
+                        params: `λ=${document.getElementById('arrivalRate').value}/hr, μ=${serviceTime}min, s=${numServers}`,
+                        result: `Wait: ${waitTime.toFixed(1)}min, Util: ${utilization.toFixed(0)}%`
+                    };
+                    simulationHistory.unshift(historyItem);
+                    if (simulationHistory.length > 10) simulationHistory.pop();
+                    localStorage.setItem('simHistory', JSON.stringify(simulationHistory));
+                    renderHistory();
+                } else if (!isStable) {
+                    document.getElementById('simStatus').innerHTML = '<span style="color: #f59e0b;">⚠️ System unstable (ρ ≥ 100%) - not saved to history</span>';
+                } else {
+                    document.getElementById('simStatus').innerHTML = '<span style="color: #f59e0b;">⚠️ Invalid results - not saved to history</span>';
+                }
 
             } catch (error) {
                 document.getElementById('simStatus').innerHTML = `<span style="color: var(--error);">❌ ${error.message}</span>`;
@@ -1994,12 +2016,20 @@
                 return;
             }
             
-            container.innerHTML = simulationHistory.map(item => `
-                <div class="history-item">
-                    <span class="history-params">${item.params}</span>
-                    <span class="history-result">${item.result}</span>
-                </div>
-            `).join('');
+            container.innerHTML = simulationHistory
+                .filter(item => item && item.params && item.result)
+                .map(item => `
+                    <div class="history-item">
+                        <span class="history-params">${item.params}</span>
+                        <span class="history-result">${item.result}</span>
+                    </div>
+                `).join('');
+        }
+
+        function clearHistory() {
+            simulationHistory = [];
+            localStorage.removeItem('simHistory');
+            renderHistory();
         }
 
         function initForecastChart() {
