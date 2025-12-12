@@ -185,3 +185,21 @@ def erlang():
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5000, debug=True)
+Create new file src/cost_optimization.py implementing cost analysis from OR textbook Section 9.7:
+
+1. Add CostAnalysis dataclass
+2. Add calculate_total_cost() function: Total Cost = Cs*c + Cw*L  
+3. Add find_optimal_servers() to minimize total cost
+4. Add sensitivity_analysis() for arrival rate variations
+
+Then add these new API endpoints to app.py:
+- /api/cost-analysis (POST) - calculate costs
+- /api/optimal-servers (POST) - find optimal # servers  
+- /api/sensitivity (POST) - sensitivity analysis
+
+Create new dashboard page templates/cost_optimization.html with:
+- Cost calculator form
+- Optimal servers finder
+- Sensitivity analysis charts
+
+Add navigation link "Cost Optimizer" to index.html

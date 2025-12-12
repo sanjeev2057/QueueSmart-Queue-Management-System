@@ -1,0 +1,157 @@
+Implement complete cost optimization system from Operations Research textbook Section 9.7. Create these 4 files:
+
+1) src/cost_optimization.py:
+```python
+import math
+from dataclasses import dataclass
+from typing import List, Tuple
+from .queueing_theory import MMcQueue
+
+@dataclass
+class CostAnalysis:
+    num_servers: int
+    server_cost_per_hour: float  
+    waiting_cost_per_hour: float
+    avg_customers_in_system: float
+    server_cost_total: float
+    waiting_cost_total: float
+    total_cost: float
+    utilization: float
+    avg_wait_time: float
+
+def calculate_total_cost(arrival_rate, service_rate, num_servers, cost_per_server_hour, cost_per_customer_hour):
+    queue = MMcQueue(arrival_rate, service_rate, num_servers)
+    metrics = queue.calculate_metrics()
+    server_cost_total = cost_per_server_hour * num_servers
+    waiting_cost_total = cost_per_customer_hour * metrics.L
+    total_cost = server_cost_total + waiting_cost_total
+    return CostAnalysis(num_servers, cost_per_server_hour, cost_per_customer_hour, metrics.L, server_cost_total, waiting_cost_total, total_cost, metrics.rho, metrics.Wq)
+
+def find_optimal_servers(arrival_rate, service_rate, cost_per_server_hour, cost_per_customer_hour, max_servers=50):
+    min_servers = math.ceil(arrival_rate / service_rate) + 1
+    cost_analyses = []
+    min_cost = float('inf')
+    optimal_servers = min_servers
+    for c in range(min_servers, min(max_servers + 1, 100)):
+        try:
+            analysis = calculate_total_cost(arrival_rate, service_rate, c, cost_per_server_hour, cost_per_customer_hour)
+            cost_analyses.append(analysis)
+            if analysis.total_cost < min_cost:
+                min_cost = analysis.total_cost
+                optimal_servers = c
+            if len(cost_analyses) >= 3 and cost_analyses[-1].total_cost > cost_analyses[-2].total_cost > cost_analyses[-3].total_cost:
+                break
+        except:
+            continue
+    return optimal_servers, cost_analyses
+
+@dataclass  
+class SensitivityScenario:
+    scenario_name: str
+    arrival_rate: float
+    percent_change: float
+    avg_wait_time: float
+    utilization: float
+    avg_queue_length: float
+
+def sensitivity_analysis(arrival_rate, service_rate, num_servers, variation_percent=10):
+    scenarios = []
+    for var in [-variation_percent, 0, variation_percent]:
+        adjusted_rate = arrival_rate * (1 + var / 100)
+        if adjusted_rate >= service_rate * num_servers:
+            scenarios.append(SensitivityScenario(f"{var:+.0f}%" if var != 0 else "Baseline", adjusted_rate, var, float('inf'), adjusted_rate / (service_rate * num_servers), float('inf')))
+            continue
+        try:
+            queue = MMcQueue(adjusted_rate, service_rate, num_servers)
+            metrics = queue.calculate_metrics()
+            scenarios.append(SensitivityScenario(f"{var:+.0f}%" if var != 0 else "Baseline", adjusted_rate, var, metrics.Wq, metrics.rho, metrics.Lq))
+        except:
+            scenarios.append(SensitivityScenario(f"{var:+.0f}%" if var != 0 else "Baseline", adjusted_rate, var, float('inf'), 1.0, float('inf')))
+    return scenarios
+```
+
+2) Add to app.py (after existing routes):
+```python
+from src.cost_optimization import calculate_total_cost, find_optimal_servers, sensitivity_analysis
+
+@app.route('/cost-optimizer')
+def cost_optimizer():
+    return render_template('cost_optimization.html')
+
+@app.route('/api/cost-analysis', methods=['POST'])
+def api_cost_analysis():
+    data = request.get_json()
+    try:
+        analysis = calculate_total_cost(
+            float(data['arrival_rate']),
+            float(data['service_rate']),
+            int(data['num_servers']),
+            float(data['cost_per_server']),
+            float(data['cost_per_customer'])
+        )
+        return jsonify({
+            'success': True,
+            'num_servers': analysis.num_servers,
+            'server_cost': round(analysis.server_cost_total, 2),
+            'waiting_cost': round(analysis.waiting_cost_total, 2),
+            'total_cost': round(analysis.total_cost, 2),
+            'utilization': round(analysis.utilization * 100, 2),
+            'avg_wait_time': round(analysis.avg_wait_time, 2),
+            'avg_customers': round(analysis.avg_customers_in_system, 2)
+        })
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 400
+
+@app.route('/api/optimal-servers', methods=['POST'])
+def api_optimal_servers():
+    data = request.get_json()
+    try:
+        optimal, analyses = find_optimal_servers(
+            float(data['arrival_rate']),
+            float(data['service_rate']),
+            float(data['cost_per_server']),
+            float(data['cost_per_customer']),
+            int(data.get('max_servers', 50))
+        )
+        results = [{
+            'servers': a.num_servers,
+            'total_cost': round(a.total_cost, 2),
+            'server_cost': round(a.server_cost_total, 2),
+            'waiting_cost': round(a.waiting_cost_total, 2),
+            'utilization': round(a.utilization * 100, 2)
+        } for a in analyses]
+        return jsonify({'success': True, 'optimal_servers': optimal, 'analyses': results})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 400
+
+@app.route('/api/sensitivity', methods=['POST'])
+def api_sensitivity():
+    data = request.get_json()
+    try:
+        scenarios = sensitivity_analysis(
+            float(data['arrival_rate']),
+            float(data['service_rate']),
+            int(data['num_servers']),
+            float(data.get('variation_percent', 10))
+        )
+        results = [{
+            'scenario': s.scenario_name,
+            'arrival_rate': round(s.arrival_rate, 2),
+            'percent_change': s.percent_change,
+            'wait_time': round(s.avg_wait_time, 2) if s.avg_wait_time != float('inf') else 'Unstable',
+            'utilization': round(s.utilization * 100, 2),
+            'queue_length': round(s.avg_queue_length, 2) if s.avg_queue_length != float('inf') else 'Unstable'
+        } for s in scenarios]
+        return jsonify({'success': True, 'scenarios': results})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 400
+```
+
+3) Create templates/cost_optimization.html (copy style from dashboard.html and add cost optimizer UI)
+
+4) Update templates/index.html navigation - add link:
+```html
+<a href="/cost-optimizer" class="nav-link">💰 Cost Optimizer</a>
+```
+
+Implement all 4 changes and test.
