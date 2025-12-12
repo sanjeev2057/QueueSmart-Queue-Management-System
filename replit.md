@@ -1,7 +1,7 @@
 # QueueSmart - Educational Queue Management System
 
 ## Overview
-An immersive educational website (ages 10+) for dining hall queue management, featuring storytelling, visual learning, interactive simulation tools, and comprehensive queueing theory functionality. Built as a capstone project demonstrating M/M/s analysis, ARIMA/LSTM forecasting, and discrete-event simulation.
+An immersive educational website (ages 10+) for dining hall queue management, featuring storytelling, visual learning, interactive simulation tools, and comprehensive queueing theory functionality. Built as a solo capstone project by Sanjeev Raila (Industrial Engineering Junior, Mercer University) demonstrating M/M/s analysis, ARIMA/LSTM forecasting, and discrete-event simulation. Project completed September 2024 - January 2025.
 
 ## Project Structure
 ```
@@ -63,10 +63,10 @@ An immersive educational website (ages 10+) for dining hall queue management, fe
 - Terms: Queue, Arrival Rate, Service Rate, Utilization, Wait Time, System Time, Queue Length, M/M/s Model, Throughput, Little's Law, Erlang C, Simulation
 
 ### 7. About
-- Maya's story (student who inspired the project)
+- Sanjeev's story (developer who created the project)
 - Problem statement and solution
-- Project timeline (Fall 2025 - Summer 2026)
-- Fictional team bios (4 members)
+- Project timeline (September 2024 - January 2025)
+- Developer bio: Sanjeev Raila, IE Junior @ Mercer University, Lean Six Sigma Green Belt, IISE Chapter President
 
 ### 8. Contact
 - Name, email, subject, message form
