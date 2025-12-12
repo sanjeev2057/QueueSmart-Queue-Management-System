@@ -102,6 +102,238 @@ async def root():
             return HTMLResponse(content=f.read())
     return HTMLResponse(content="<h1>Dashboard not found</h1>")
 
+@app.get("/calculator", response_class=HTMLResponse)
+async def calculator_page():
+    return HTMLResponse(content='''<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Predictive Calculator - QueueSmart</title>
+    <style>
+        :root {
+            --bg-primary: #0f0f23;
+            --bg-secondary: #1a1a2e;
+            --bg-card: #16213e;
+            --text-primary: #e4e4e7;
+            --text-secondary: #a1a1aa;
+            --primary: #6366f1;
+            --border: #27272a;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            padding: 2rem;
+        }
+        .container { max-width: 800px; margin: 0 auto; }
+        h1 { color: var(--primary); margin-bottom: 0.5rem; }
+        .subtitle { color: var(--text-secondary); margin-bottom: 2rem; }
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+        .tabs { display: flex; gap: 0.5rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
+        .tab-btn {
+            padding: 0.75rem 1.25rem;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .tab-btn:hover { border-color: var(--primary); }
+        .tab-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+        .form-group { margin-bottom: 1rem; }
+        label { display: block; margin-bottom: 0.5rem; color: var(--text-secondary); }
+        input[type="number"], input[type="range"] {
+            width: 100%;
+            padding: 0.75rem;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-primary);
+        }
+        input[type="range"] { padding: 0; }
+        .btn {
+            padding: 1rem 2rem;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            width: 100%;
+            font-size: 1rem;
+            margin-top: 1rem;
+        }
+        .btn:hover { opacity: 0.9; }
+        .results {
+            background: linear-gradient(135deg, var(--primary), #818cf8);
+            border-radius: 12px;
+            padding: 2rem;
+            text-align: center;
+            margin-top: 1.5rem;
+        }
+        .results h2 { font-size: 3rem; margin: 0.5rem 0; }
+        .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-top: 1.5rem; }
+        .metric { background: var(--bg-secondary); padding: 1rem; border-radius: 8px; text-align: center; }
+        .metric-value { font-size: 1.5rem; font-weight: bold; color: var(--primary); }
+        .metric-label { font-size: 0.85rem; color: var(--text-secondary); }
+        .hidden { display: none; }
+        .back-link { color: var(--primary); text-decoration: none; display: inline-block; margin-bottom: 1rem; }
+        .panel { display: none; }
+        .panel.active { display: block; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="/" class="back-link">&larr; Back to Dashboard</a>
+        <h1>Predictive Calculator</h1>
+        <p class="subtitle">Reverse-engineer queueing parameters from observed performance</p>
+        
+        <div class="card">
+            <div class="tabs">
+                <button class="tab-btn active" onclick="showTab(\'arrival\')">Estimate Arrival Rate</button>
+                <button class="tab-btn" onclick="showTab(\'service\')">Estimate Service Rate</button>
+                <button class="tab-btn" onclick="showTab(\'servers\')">Estimate Servers Needed</button>
+            </div>
+            
+            <div id="arrival-panel" class="panel active">
+                <div class="form-group">
+                    <label>Observed Wait Time (minutes)</label>
+                    <input type="number" id="arr-wait" value="3" min="0.1" step="0.1">
+                </div>
+                <div class="form-group">
+                    <label>Number of Servers</label>
+                    <input type="number" id="arr-servers" value="5" min="1">
+                </div>
+                <div class="form-group">
+                    <label>Service Rate (per server/hour)</label>
+                    <input type="number" id="arr-service" value="20" min="1">
+                </div>
+                <button class="btn" onclick="calcArrival()">Calculate Arrival Rate</button>
+            </div>
+            
+            <div id="service-panel" class="panel">
+                <div class="form-group">
+                    <label>Target Wait Time (minutes)</label>
+                    <input type="number" id="svc-wait" value="3" min="0.1" step="0.1">
+                </div>
+                <div class="form-group">
+                    <label>Number of Servers</label>
+                    <input type="number" id="svc-servers" value="5" min="1">
+                </div>
+                <div class="form-group">
+                    <label>Arrival Rate (per hour)</label>
+                    <input type="number" id="svc-arrivals" value="80" min="1">
+                </div>
+                <button class="btn" onclick="calcService()">Calculate Service Rate</button>
+            </div>
+            
+            <div id="servers-panel" class="panel">
+                <div class="form-group">
+                    <label>Target Wait Time (minutes)</label>
+                    <input type="number" id="srv-wait" value="3" min="0.1" step="0.1">
+                </div>
+                <div class="form-group">
+                    <label>Arrival Rate (per hour)</label>
+                    <input type="number" id="srv-arrivals" value="100" min="1">
+                </div>
+                <div class="form-group">
+                    <label>Service Rate (per server/hour)</label>
+                    <input type="number" id="srv-service" value="20" min="1">
+                </div>
+                <button class="btn" onclick="calcServers()">Calculate Servers Needed</button>
+            </div>
+        </div>
+        
+        <div id="results" class="card hidden">
+            <div class="results">
+                <p id="result-label">Estimated Value</p>
+                <h2 id="result-value">--</h2>
+                <p id="result-unit"></p>
+            </div>
+            <div class="metrics">
+                <div class="metric"><div class="metric-value" id="res-util">--%</div><div class="metric-label">Utilization</div></div>
+                <div class="metric"><div class="metric-value" id="res-wait">-- min</div><div class="metric-label">Actual Wait</div></div>
+                <div class="metric"><div class="metric-value" id="res-queue">--</div><div class="metric-label">Queue Length</div></div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        function showTab(tab) {
+            document.querySelectorAll(\'.tab-btn\').forEach(b => b.classList.remove(\'active\'));
+            document.querySelectorAll(\'.panel\').forEach(p => p.classList.remove(\'active\'));
+            event.target.classList.add(\'active\');
+            document.getElementById(tab + \'-panel\').classList.add(\'active\');
+            document.getElementById(\'results\').classList.add(\'hidden\');
+        }
+        
+        function showResult(label, value, unit, data) {
+            document.getElementById(\'result-label\').textContent = label;
+            document.getElementById(\'result-value\').textContent = value;
+            document.getElementById(\'result-unit\').textContent = unit;
+            document.getElementById(\'res-util\').textContent = data.utilization.toFixed(1) + \'%\';
+            document.getElementById(\'res-wait\').textContent = data.actual_wait_time.toFixed(2) + \' min\';
+            document.getElementById(\'res-queue\').textContent = data.avg_queue_length.toFixed(2);
+            document.getElementById(\'results\').classList.remove(\'hidden\');
+        }
+        
+        async function calcArrival() {
+            const res = await fetch(\'/api/estimate-arrival-rate\', {
+                method: \'POST\',
+                headers: {\'Content-Type\': \'application/json\'},
+                body: JSON.stringify({
+                    target_wait_time: parseFloat(document.getElementById(\'arr-wait\').value),
+                    num_servers: parseInt(document.getElementById(\'arr-servers\').value),
+                    service_rate: parseFloat(document.getElementById(\'arr-service\').value)
+                })
+            });
+            if (!res.ok) { alert((await res.json()).detail); return; }
+            const data = await res.json();
+            showResult(\'Estimated Arrival Rate\', data.estimated_arrival_rate, \'customers/hour\', data);
+        }
+        
+        async function calcService() {
+            const res = await fetch(\'/api/estimate-service-rate\', {
+                method: \'POST\',
+                headers: {\'Content-Type\': \'application/json\'},
+                body: JSON.stringify({
+                    target_wait_time: parseFloat(document.getElementById(\'svc-wait\').value),
+                    num_servers: parseInt(document.getElementById(\'svc-servers\').value),
+                    arrival_rate: parseFloat(document.getElementById(\'svc-arrivals\').value)
+                })
+            });
+            if (!res.ok) { alert((await res.json()).detail); return; }
+            const data = await res.json();
+            showResult(\'Estimated Service Rate\', data.estimated_service_rate, \'customers/server/hour\', data);
+        }
+        
+        async function calcServers() {
+            const res = await fetch(\'/api/estimate-servers\', {
+                method: \'POST\',
+                headers: {\'Content-Type\': \'application/json\'},
+                body: JSON.stringify({
+                    target_wait_time: parseFloat(document.getElementById(\'srv-wait\').value),
+                    arrival_rate: parseFloat(document.getElementById(\'srv-arrivals\').value),
+                    service_rate: parseFloat(document.getElementById(\'srv-service\').value)
+                })
+            });
+            if (!res.ok) { alert((await res.json()).detail); return; }
+            const data = await res.json();
+            showResult(\'Servers Needed\', data.estimated_servers, \'servers\', data);
+        }
+    </script>
+</body>
+</html>''')
+
 @app.post("/api/simulate")
 async def simulate(request: SimulationRequest):
     try:
