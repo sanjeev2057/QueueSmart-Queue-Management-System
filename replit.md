@@ -54,11 +54,17 @@ An immersive educational website (ages 10+) for dining hall queue management, fe
 - Educational explanations of each model
 
 ### 5. Scenarios
-- Interactive sliders (not input boxes) for all parameters
+- Flexible dual-input controls: sliders AND text inputs that sync together
+- Expanded ranges for realistic university dining hall operations:
+  - Arrivals: 10-1500+/hour (supports peak lunch, game days)
+  - Service Time: 0.5-30 min (grab-n-go to made-to-order)
+  - Baseline Servers: 1-50 (large dining hall scale)
+  - Improved Servers: 1-60 (proposed capacity increases)
+- Default example: 600 arrivals, 4 min service, 20 vs 30 servers
 - Real-time utilization preview with color-coded status indicators
 - Smart error messages explaining WHY systems fail and HOW to fix them
 - Color-coded utilization: Green (0-70%), Yellow (70-85%), Orange (85-95%), Red (95-100%), Unstable (>100%)
-- Helpful slider hints explaining each parameter
+- Helpful slider hints with real dining hall examples
 - Baseline vs Improved comparison cards with dynamic styling
 - Visual improvement metrics with emoji feedback
 
