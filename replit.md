@@ -1,98 +1,109 @@
-# Queue Management Capstone Project
+# QueueSmart - Educational Queue Management System
 
 ## Overview
-A comprehensive Python queue management system for dining hall operations featuring discrete event simulation, queueing theory calculations, forecasting models, and an interactive web dashboard.
+An immersive educational website (ages 10+) for dining hall queue management, featuring storytelling, visual learning, interactive simulation tools, and comprehensive queueing theory functionality. Built as a capstone project demonstrating M/M/s analysis, ARIMA/LSTM forecasting, and discrete-event simulation.
 
 ## Project Structure
 ```
 /
-├── main.py                         # FastAPI server entry point
+├── main.py                         # FastAPI server entry point (port 5000)
 ├── app.py                          # Legacy Flask application
 ├── src/
 │   ├── __init__.py                 # Package exports
 │   ├── queue_simulator.py          # Discrete event simulation engine
-│   ├── queueing_theory.py          # Analytical queueing models
+│   ├── queueing_theory.py          # Analytical queueing models (M/M/1, M/M/c, M/M/1/K, M/G/1)
 │   ├── synthetic_data_generator.py # 14-day dining hall arrival data generator
-│   ├── mm_s_analysis.py            # M/M/s queueing theory analysis
+│   ├── mm_s_analysis.py            # M/M/s queueing theory analysis & staffing optimization
 │   ├── scenario_comparison.py      # Baseline vs improved scenario comparison
 │   ├── arima_lstm_models.py        # ARIMA and LSTM forecasting models
 │   └── dashboard_api.py            # FastAPI REST API endpoints
 ├── templates/
-│   ├── index.html                  # Legacy Flask dashboard
-│   └── dashboard.html              # FastAPI dashboard
-├── static/
-│   ├── style.css                   # Dashboard styles
-│   └── app.js                      # Legacy frontend JavaScript
+│   └── dashboard.html              # Single-page educational website (8 pages via SPA routing)
 └── replit.md                       # Project documentation
 ```
 
-## Features
+## Website Pages (SPA)
 
-### 1. Synthetic Data Generation
-- Generates 14 days of realistic dining hall arrival data
-- Configurable meal periods (breakfast, lunch, dinner)
-- Day-of-week variations and random noise
-- Exports to JSON/CSV formats
+### 1. Home
+- Hero section with tagline "See the wait. Skip the stress."
+- Navigation bar with 8 page links
+- Feature cards for quick access
+- Stats: 50% reduced wait time, 3 prediction models, 24/7 updates
 
-### 2. Queue Simulation Engine
-- Discrete event simulation with arrival and departure events
-- Configurable parameters: arrival rate, service rate, number of servers
-- Multiple simulation runs for statistical averaging
-- Tracks metrics: wait times, system times, queue lengths, utilization
+### 2. How It Works
+- Visual step-by-step diagrams explaining:
+  - Data collection with sensors
+  - M/M/s queueing theory
+  - AI forecasting (ARIMA & LSTM)
+  - Dashboard decision-making
+- Interactive tooltips for technical terms
 
-### 3. M/M/s Queueing Theory Analysis
-- M/M/s queue calculations for multi-server systems
-- Staffing optimization with target wait time goals
-- Sensitivity analysis for varying arrival rates
-- Probability calculations (wait time, queue length)
+### 3. Simulation
+- What-If sliders for arrival rate, service time, servers
+- Real-time simulation results
+- Metrics: avg wait, system time, utilization, throughput
+- Simulation history with localStorage persistence
+- Educational analogies (roller coaster analogy)
 
-### 4. Scenario Comparison
-- Compare baseline vs improved staffing scenarios
-- Combined simulation and theory validation
-- Improvement recommendations based on KPIs
-- Sensitivity analysis across server configurations
+### 4. Forecast
+- Three model options: ARIMA, LSTM, Hybrid
+- Interactive chart with confidence intervals
+- Peak/low hour predictions
+- Educational explanations of each model
 
-### 5. Forecasting Models
-- **ARIMA**: Auto-regressive time series forecasting
-- **Simple LSTM**: Neural network-based predictions
-- **Hybrid**: Weighted combination of ARIMA and LSTM
-- Confidence intervals and forecast evaluation metrics
+### 5. Scenarios
+- Baseline vs Improved comparison cards
+- Custom scenario input form
+- Visual improvement metrics
+- Staffing recommendations
 
-### 6. Interactive Dashboard
-- Overview with data summaries and hourly charts
-- Simulation runner with real-time results
-- M/M/s theory calculator with staffing recommendations
-- Scenario comparison with improvement analysis
-- Forecast visualization with confidence bounds
+### 6. Glossary
+- 12 key terms with icons and simple definitions
+- "Did You Know?" trivia for each term
+- Terms: Queue, Arrival Rate, Service Rate, Utilization, Wait Time, System Time, Queue Length, M/M/s Model, Throughput, Little's Law, Erlang C, Simulation
+
+### 7. About
+- Maya's story (student who inspired the project)
+- Problem statement and solution
+- Project timeline (Fall 2025 - Summer 2026)
+- Fictional team bios (4 members)
+
+### 8. Contact
+- Name, email, subject, message form
+- Contact information cards
 
 ## API Endpoints
-- `GET /` - Dashboard HTML
+- `GET /` - Educational website (SPA)
 - `POST /api/simulate` - Run queue simulation
 - `POST /api/theory` - M/M/s analysis
 - `POST /api/staffing` - Staffing recommendation
-- `POST /api/scenarios/compare` - Compare scenarios
-- `POST /api/forecast` - Generate arrival forecast
-- `POST /api/data/generate` - Generate synthetic data
-- `GET /api/data/summary` - Get data summary
+- `POST /api/scenarios/compare` - Compare baseline vs improved scenarios
+- `POST /api/forecast` - Generate ARIMA/LSTM/Hybrid forecast
+- `POST /api/data/generate` - Generate synthetic arrival data
+- `GET /api/data/summary` - Get data summary statistics
 - `GET /api/health` - Health check
 
-## Key Metrics
-- **L**: Average number of customers in system
-- **Lq**: Average number of customers in queue
-- **W**: Average time in system
-- **Wq**: Average waiting time in queue
-- **ρ (rho)**: Server utilization
-- **P₀**: Probability of empty system
-- **Pw**: Probability of waiting
+## Key Formulas (Verified)
+- **Utilization**: ρ = λ/(s×μ) - correctly accounts for multiple servers
+- **Little's Law**: L = λ×W, Lq = λ×Wq
+- **M/M/s**: P₀, Pw (Erlang C), Lq, L, Wq, W
+- **Erlang B & C**: Standard formulas for blocking and waiting probability
 
 ## Technical Stack
 - Python 3.11
-- FastAPI + Uvicorn (REST API)
+- FastAPI + Uvicorn (REST API on port 5000)
 - NumPy, Pandas, SciPy (data processing)
 - Statsmodels (ARIMA forecasting)
 - Scikit-learn (ML utilities)
-- Chart.js (visualizations)
-- Modern CSS with dark theme
+- Chart.js (interactive visualizations)
+- Modern CSS with dark theme, animations, mobile-responsive
+
+## Design Features
+- Dark theme with purple accent (#6366f1)
+- Smooth page transitions and animations
+- Mobile-responsive with hamburger menu
+- Accessibility features (ARIA roles, focus states)
+- Educational tooltips and analogies for young audiences
 
 ## Running the Application
 The application runs on port 5000 with FastAPI/Uvicorn via `python main.py`.

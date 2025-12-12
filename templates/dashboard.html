@@ -1897,8 +1897,12 @@
                 
                 window.scrollTo({ top: 0, behavior: 'smooth' });
                 
-                if (page === 'forecast' && !forecastChart) {
-                    initForecastChart();
+                if (page === 'forecast') {
+                    requestAnimationFrame(() => {
+                        if (!forecastChart) {
+                            initForecastChart();
+                        }
+                    });
                 }
 
                 const navLinks = document.querySelector('.nav-links');
@@ -2052,6 +2056,10 @@
         async function runForecast() {
             const hours = parseInt(document.getElementById('forecastHours').value);
 
+            if (!forecastChart) {
+                initForecastChart();
+            }
+
             try {
                 const response = await fetch('/api/forecast', {
                     method: 'POST',
@@ -2066,17 +2074,18 @@
 
                 const data = await response.json();
 
-                const labels = data.forecast.map((_, i) => `Hour ${i + 1}`);
+                const predictions = data.predictions;
+                const labels = predictions.map((_, i) => `Hour ${i + 1}`);
                 forecastChart.data.labels = labels;
-                forecastChart.data.datasets[0].data = data.forecast;
-                forecastChart.data.datasets[1].data = data.upper_bound;
-                forecastChart.data.datasets[2].data = data.lower_bound;
+                forecastChart.data.datasets[0].data = predictions;
+                forecastChart.data.datasets[1].data = data.confidence_upper;
+                forecastChart.data.datasets[2].data = data.confidence_lower;
                 forecastChart.update();
 
-                const peakIdx = data.forecast.indexOf(Math.max(...data.forecast));
-                const lowIdx = data.forecast.indexOf(Math.min(...data.forecast));
-                document.getElementById('forecastPeak').textContent = `Hour ${peakIdx + 1} (${Math.round(data.forecast[peakIdx])})`;
-                document.getElementById('forecastLow').textContent = `Hour ${lowIdx + 1} (${Math.round(data.forecast[lowIdx])})`;
+                const peakIdx = predictions.indexOf(Math.max(...predictions));
+                const lowIdx = predictions.indexOf(Math.min(...predictions));
+                document.getElementById('forecastPeak').textContent = `Hour ${peakIdx + 1} (${Math.round(predictions[peakIdx])})`;
+                document.getElementById('forecastLow').textContent = `Hour ${lowIdx + 1} (${Math.round(predictions[lowIdx])})`;
 
             } catch (error) {
                 console.error('Forecast error:', error);
