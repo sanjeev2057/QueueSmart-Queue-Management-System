@@ -7,6 +7,7 @@ from src.queueing_theory import (
     MM1Queue, MMcQueue, MM1KQueue, MG1Queue, 
     compare_queues, erlang_c, erlang_b
 )
+from src.cost_optimization import calculate_total_cost, find_optimal_servers, sensitivity_analysis
 
 app = Flask(__name__)
 app.config['SEND_FILE_MAX_AGE_DEFAULT'] = 0
@@ -182,6 +183,81 @@ def erlang():
 
     except Exception as e:
         return jsonify({'error': str(e)}), 500
+
+# Cost Optimization Routes - OR Textbook Section 9.7
+
+@app.route('/cost-optimizer')
+def cost_optimizer():
+    return render_template('cost_optimization.html')
+
+@app.route('/api/cost-analysis', methods=['POST'])
+def api_cost_analysis():
+    data = request.get_json()
+    try:
+        analysis = calculate_total_cost(
+            float(data['arrival_rate']),
+            float(data['service_rate']),
+            int(data['num_servers']),
+            float(data['cost_per_server']),
+            float(data['cost_per_customer'])
+        )
+        return jsonify({
+            'success': True,
+            'num_servers': analysis.num_servers,
+            'server_cost': round(analysis.server_cost_total, 2),
+            'waiting_cost': round(analysis.waiting_cost_total, 2),
+            'total_cost': round(analysis.total_cost, 2),
+            'utilization': round(analysis.utilization * 100, 2),
+            'avg_wait_time': round(analysis.avg_wait_time, 2),
+            'avg_customers': round(analysis.avg_customers_in_system, 2)
+        })
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 400
+
+@app.route('/api/optimal-servers', methods=['POST'])
+def api_optimal_servers():
+    data = request.get_json()
+    try:
+        optimal, analyses = find_optimal_servers(
+            float(data['arrival_rate']),
+            float(data['service_rate']),
+            float(data['cost_per_server']),
+            float(data['cost_per_customer']),
+            int(data.get('max_servers', 50))
+        )
+        results = [{
+            'servers': a.num_servers,
+            'total_cost': round(a.total_cost, 2),
+            'server_cost': round(a.server_cost_total, 2),
+            'waiting_cost': round(a.waiting_cost_total, 2),
+            'utilization': round(a.utilization * 100, 2)
+        } for a in analyses]
+        return jsonify({'success': True, 'optimal_servers': optimal, 'analyses': results})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 400
+
+@app.route('/api/sensitivity', methods=['POST'])
+def api_sensitivity():
+    data = request.get_json()
+    try:
+        scenarios = sensitivity_analysis(
+            float(data['arrival_rate']),
+            float(data['service_rate']),
+            int(data['num_servers']),
+            float(data.get('variation_percent', 10))
+        )
+        results = [{
+            'scenario': s.scenario_name,
+            'arrival_rate': round(s.arrival_rate, 2),
+            'percent_change': s.percent_change,
+            'wait_time': round(s.avg_wait_time, 2) if s.avg_wait_time != float('inf') else 'Unstable',
+            'utilization': round(s.utilization * 100, 2),
+            'queue_length': round(s.avg_queue_length, 2) if s.avg_queue_length != float('inf') else 'Unstable'
+        } for s in scenarios]
+        return jsonify({'success': True, 'scenarios': results})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 400
+
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5000, debug=True)
