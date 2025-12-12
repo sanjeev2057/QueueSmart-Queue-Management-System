@@ -259,6 +259,47 @@ def api_sensitivity():
         return jsonify({'success': False, 'error': str(e)}), 400
 
 
+
+# Prediction Engine Routes - Reverse Queueing Theory
+@app.route('/api/predict-rates', methods=['POST'])
+def predict_system_rates():
+    """Predict arrival and service rates from observed metrics"""
+    data = request.get_json()
+    try:
+        from src.src.prediction_engine import PredictionInput, predict_rates, validate_prediction, get_recommendations
+
+        # Create input
+        pred_input = PredictionInput(
+            utilization=float(data['utilization']),
+            throughput=float(data['throughput']),
+            avg_wait_time=float(data['avg_wait_time']),
+            num_servers=int(data['num_servers'])
+        )
+
+        # Run prediction
+        prediction = predict_rates(pred_input)
+
+        # Validate
+        validation = validate_prediction(prediction, pred_input)
+
+        # Get recommendations
+        recommendations = get_recommendations(prediction, pred_input)
+
+        return jsonify({
+            'success': True,
+            'prediction': {
+                'arrival_rate': round(prediction.arrival_rate, 2),
+                'service_rate': round(prediction.service_rate, 2),
+                'traffic_intensity': round(prediction.traffic_intensity, 2),
+                'is_stable': prediction.is_stable,
+                'confidence': prediction.confidence,
+                'notes': prediction.notes
+            },
+            'validation': validation,
+            'recommendations': recommendations
+        })
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 400
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5000, debug=True)
 Create new file src/cost_optimization.py implementing cost analysis from OR textbook Section 9.7:
